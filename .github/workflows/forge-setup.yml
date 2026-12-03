@@ -1,0 +1,27 @@
+name: forge-setup
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "whoami | provision | spaces"
+        required: true
+        default: whoami
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @forge/cli@16 >/dev/null 2>&1 && forge --version
+      - name: whoami
+        run: forge whoami --non-interactive || true
+      - name: developer spaces
+        if: inputs.step == 'spaces' || inputs.step == 'provision'
+        run: forge developer-spaces list --non-interactive || true
+      - name: provision demo site
+        if: inputs.step == 'provision'
+        run: forge site provision --non-interactive --verbose
