@@ -86,12 +86,14 @@ export function cluster(records, { threshold = 0.3, minSize = 3 } = {}) {
     const small = groups.filter((g) => !keep(g)).flatMap((g) => g.records);
     if (small.length) big.push({ centroid: new Map(), records: small, other: big.length > 0 });
     const [project, requestType] = k.split('::');
-    big.forEach((g, i) => {
+    big.forEach((g) => {
+      const name = g.other ? `${requestType}: other requests` : (big.length === 1 && !g.centroid.size ? requestType : label(g.records, requestType));
       clusters.push({
-        id: `${project}-${requestType}-${i}`.replace(/[^A-Za-z0-9-]/g, '_'),
+        // Stable id from the project and the name, so pilots stay attached across runs.
+        id: `${project}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         project,
         requestType,
-        label: g.other ? `${requestType}: other requests` : (big.length === 1 && !g.centroid.size ? requestType : label(g.records, requestType)),
+        label: name,
         records: g.records,
       });
     });

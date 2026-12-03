@@ -1,7 +1,7 @@
 // Background jobs: a fresh discovery every day, and a development check endpoint.
 import { runDiscovery, lastDiscovery } from './analysis.js';
 import { writeCase } from './businessCase.js';
-import { startPilot } from './pilot.js';
+import { startPilot, stopPilot } from './pilot.js';
 
 export async function dailyDiscovery() {
   const d = await runDiscovery();
@@ -15,6 +15,7 @@ export async function devCheck(event) {
   const q = (event && event.queryParameters) || {};
   const action = q.do && q.do[0];
   try {
+    if (action === 'stop') return json(await stopPilot(q.id && q.id[0]));
     if (action === 'case' || action === 'pilot') {
       const d = await lastDiscovery();
       const o = d.opportunities.find((x) => x.label.toLowerCase().includes((q.match && q.match[0]) || ''));
