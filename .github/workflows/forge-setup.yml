@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install -g @forge/cli@16 >/dev/null 2>&1 && forge --version
+      - run: forge settings set usage-analytics false
       - name: whoami
         run: forge whoami --non-interactive || true
       - name: developer spaces
