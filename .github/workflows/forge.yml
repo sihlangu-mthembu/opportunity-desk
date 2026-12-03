@@ -1,0 +1,49 @@
+name: forge
+on:
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "register | lint | deploy | install | upgrade | logs | release"
+        required: true
+        default: deploy
+permissions:
+  contents: write
+concurrency: forge
+env:
+  FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+  FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+  SITE: one-atlas-andf.atlassian.net
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @forge/cli@16 >/dev/null 2>&1 && forge settings set usage-analytics false
+      - run: npm install --no-audit --no-fund
+      - name: register
+        if: inputs.cmd == 'register'
+        run: |
+          forge register --personal --accept-terms opportunity-desk
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add manifest.yml && git commit -m "Register Forge app id" && git push
+      - name: lint
+        run: forge lint
+      - name: deploy
+        if: inputs.cmd == 'deploy' || inputs.cmd == 'install' || inputs.cmd == 'upgrade' || inputs.cmd == 'release'
+        run: forge deploy --non-interactive -e development
+      - name: install
+        if: inputs.cmd == 'install' || inputs.cmd == 'release'
+        run: |
+          forge install --non-interactive --confirm-scopes --site $SITE --product jira -e development || true
+          forge install --non-interactive --confirm-scopes --site $SITE --product confluence -e development || true
+      - name: upgrade
+        if: inputs.cmd == 'upgrade'
+        run: |
+          forge install --non-interactive --confirm-scopes --upgrade --site $SITE --product jira -e development || true
+          forge install --non-interactive --confirm-scopes --upgrade --site $SITE --product confluence -e development || true
+      - name: logs
+        if: always() && inputs.cmd == 'logs'
+        run: forge logs -e development -n 200 --since 2h
