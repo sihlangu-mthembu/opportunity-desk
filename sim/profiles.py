@@ -38,7 +38,7 @@ PROFILES = [
                       "Unlocked the account and sent a temporary password through the secure channel. Login confirmed."],
          touches=(1, 2), first_response_h=0.5, work_h=0.4, p_wait=0.08, p_escalate=0.03, p_reopen=0.04,
          templated=True),
-    dict(key="access", desk=1, rt=8, dept="IT Support", rate=1.1,
+    dict(key="access", desk=1, rt=1, dept="IT Support", rate=1.1,
          summaries=["Access to {system} for {name}", "Need {system} licence", "Request {role} access to {system}"],
          description="System: {system}\nAccess level: {role}\nEmployee: {name}\nManager approval: {manager}\nBusiness reason: {reason}\n",
          roles=["read-only", "editor", "admin"],

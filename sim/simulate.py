@@ -236,31 +236,53 @@ def transitions(key):
     return body.get("transitions", []) if code == 200 and isinstance(body, dict) else []
 
 
-def pick(trs, want):
-    """Choose the transition that best matches the intent."""
-    def cat(t):
-        return t.get("to", {}).get("statusCategory", {}).get("key")
+BAD = ("cancel", "declin", "reject", "won't", "duplicate")
+WAITING = ("waiting for customer", "pending", "waiting for")
+ESCALATED = ("escalat", "sme", "second line", "support required")
 
-    def name(t):
-        return (t.get("name", "") + " " + t.get("to", {}).get("name", "")).lower()
 
-    waiting = ("waiting", "pending", "customer")
+def _to(t):
+    return t.get("to", {}).get("name", "").lower()
+
+
+def _cat(t):
+    return t.get("to", {}).get("statusCategory", {}).get("key")
+
+
+def reaches(t, want):
+    """Does transition t land in a status that satisfies `want`?"""
+    to, cat, name = _to(t), _cat(t), t.get("name", "").lower()
+    if any(b in to or b in name for b in BAD):
+        return False
     if want == "progress":
-        c = [t for t in trs if cat(t) == "indeterminate" and not any(w in name(t) for w in waiting + ("escalat", "approval"))]
-        c.sort(key=lambda t: 0 if "progress" in name(t) or "start" in name(t) else 1)
-    elif want == "wait":
-        c = [t for t in trs if "customer" in name(t) or "pending" in name(t)]
-    elif want == "escalate":
-        c = [t for t in trs if "escalat" in name(t)]
-    elif want == "done":
-        c = [t for t in trs if cat(t) == "done" and not any(x in name(t) for x in ("cancel", "declin", "reject", "won't"))]
-        c.sort(key=lambda t: 0 if any(x in name(t) for x in ("resolve", "done", "complete")) else 1)
-    elif want == "reopen":
-        c = [t for t in trs if cat(t) in ("indeterminate", "new")]
-        c.sort(key=lambda t: 0 if "reopen" in name(t) else 1)
-    else:
-        c = []
+        return cat == "indeterminate" and not any(w in to for w in WAITING + ESCALATED + ("approval", "review"))
+    if want == "wait":
+        return "customer" in to or to == "pending"
+    if want == "escalate":
+        return any(e in to for e in ESCALATED)
+    if want == "done":
+        return cat == "done"
+    if want == "reopen":
+        return cat in ("indeterminate", "new")
+    return False
+
+
+def pick(trs, want):
+    c = [t for t in trs if reaches(t, want)]
+    c.sort(key=lambda t: 0 if any(x in (t["name"] + _to(t)).lower() for x in ("progress", "resolve", "done", "reopen", "start")) else 1)
     return c[0] if c else None
+
+
+def bridge(trs, want):
+    """A step towards the goal when no direct transition exists."""
+    if want in ("done", "wait", "escalate"):
+        c = [t for t in trs if reaches(t, "progress")]
+        if c:
+            return c[0]
+        c = [t for t in trs if _cat(t) in ("indeterminate", "done") and not any(b in _to(t) for b in BAD)
+             and "rework" not in t["name"].lower()]
+        return c[0] if c else None
+    return None
 
 
 def approve_if_needed(key):
@@ -273,17 +295,29 @@ def approve_if_needed(key):
 
 
 def move(key, want):
-    if want in ("progress", "done"):
-        approve_if_needed(key)
-    t = pick(transitions(key), want)
-    if not t:
-        return False
-    payload = {"transition": {"id": t["id"]}}
-    code, _ = api("POST", f"/rest/api/3/issue/{key}/transitions", ok=(204,), json=payload)
-    if code != 204 and want == "done":
-        payload["fields"] = {"resolution": {"name": "Done"}}
-        code, _ = api("POST", f"/rest/api/3/issue/{key}/transitions", ok=(204,), json=payload)
-    return code == 204
+    """Transition towards `want`, passing through up to two intermediate statuses."""
+    for hop in range(3):
+        if want in ("progress", "done"):
+            approve_if_needed(key)
+        trs = transitions(key)
+        t = pick(trs, want)
+        final = t is not None
+        if not t:
+            if want in ("wait", "escalate"):
+                return False      # optional steps: skip if this workflow has no such status
+            t = bridge(trs, want)
+        if not t:
+            return False
+        payload = {"transition": {"id": t["id"]}}
+        code, _ = api("POST", f"/rest/api/3/issue/{key}/transitions", ok=(204, 400), json=payload)
+        if code != 204:
+            payload["fields"] = {"resolution": {"name": "Done"}}
+            code, _ = api("POST", f"/rest/api/3/issue/{key}/transitions", ok=(204,), json=payload)
+        if code != 204:
+            return False
+        if final:
+            return True
+    return False
 
 
 def do_step(key, step, p, ctx, rng):
@@ -381,6 +415,12 @@ if __name__ == "__main__":
         for p in PROFILES:
             if not only or p["key"] in only:
                 create_request(p, rng)
+        sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "goto":
+        key, want = sys.argv[2], sys.argv[3]
+        print(key, want, move(key, want))
+        code, st = api("GET", f"/rest/api/3/issue/{key}?fields=status")
+        print(key, "status now:", st["fields"]["status"]["name"])
         sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "fields":
         for pair in sys.argv[2:]:
