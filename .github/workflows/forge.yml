@@ -29,7 +29,7 @@ jobs:
           sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq expect >/dev/null
           cat > /tmp/reg.exp <<'EXP'
           set timeout 180
-          spawn forge register --personal --accept-terms opportunity-desk
+          spawn forge register --accept-terms opportunity-desk
           expect {
             -re "Name your Developer Space" { send "sihlangu-mthembu\r"; exp_continue }
             -re "\\? .*" { send "\r"; exp_continue }
