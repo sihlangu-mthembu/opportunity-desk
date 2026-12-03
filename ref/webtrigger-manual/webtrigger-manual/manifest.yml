@@ -1,0 +1,18 @@
+modules:
+  webtrigger:
+    - key: webtrigger
+      function: main
+      urlFormat: v2
+      response:
+        type: dynamic
+  function:
+    - key: main
+      handler: index.run
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  package:
+    bundler: manual@2026
+    path: dist

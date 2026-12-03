@@ -1,0 +1,17 @@
+modules:
+  scheduledTrigger:
+    - key: scheduled-trigger-example
+      function: trigger
+      interval: hour
+  # Use a webtrigger to call your function in the local tunnel environment.
+  webtrigger:
+    - key: webtrigger-example
+      function: trigger
+  function:
+    - key: trigger
+      handler: index.run
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64

@@ -1,0 +1,26 @@
+modules:
+  webtrigger:
+    - key: webtrigger-sync
+      function: sync
+      urlFormat: v2
+      request:
+        authentication: none
+      response:
+        type: dynamic
+    - key: webtrigger-async
+      function: async
+      urlFormat: v2
+      request:
+        authentication: none
+      response:
+        type: dynamic
+  function:
+    - key: sync
+      handler: index.runSync
+    - key: async
+      handler: index.runAsync
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64

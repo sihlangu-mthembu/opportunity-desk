@@ -1,0 +1,17 @@
+modules:
+  trigger:
+    - key: hello-world
+      function: main
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: false
+        expression: "event.issue.fields.summary != null"
+  function:
+    - key: main
+      handler: index.run
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64

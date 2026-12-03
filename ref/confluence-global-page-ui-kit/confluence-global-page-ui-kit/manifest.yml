@@ -1,0 +1,20 @@
+modules:
+  confluence:globalPage:
+    - key: hello-world-global-page
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+      title: Hello World!
+      route: hello-world
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64

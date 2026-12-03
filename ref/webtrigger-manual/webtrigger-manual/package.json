@@ -1,0 +1,24 @@
+{
+  "name": "webtrigger-manual",
+  "title": "Web Trigger",
+  "description": "Forge app template for web triggers with manual packaging.",
+  "link": "https://developer.atlassian.com/platform/forge/",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "build:dependencies": "yarn install --production --modules-folder ./dist/node_modules",
+    "lint": "eslint src/**/*",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@forge/api": "8.5.1-next.2",
+    "@types/node": "20.19.1",
+    "@typescript-eslint/eslint-plugin": "^5.62.0",
+    "@typescript-eslint/parser": "^5.62.0",
+    "eslint": "^8.56.0",
+    "typescript": "5.9.2"
+  }
+}

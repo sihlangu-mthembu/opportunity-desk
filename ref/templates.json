@@ -1,0 +1,541 @@
+[
+  {
+    "name": "action-rovo",
+    "description": "a sample app that defines a rovo agent and actions"
+  },
+  {
+    "name": "automation-action-custom-ui"
+  },
+  {
+    "name": "automation-action-ui-kit"
+  },
+  {
+    "name": "bitbucket-dynamic-pipelines-provider"
+  },
+  {
+    "name": "bitbucket-merge-check",
+    "title": "Custom merge check",
+    "description": "Enable a Forge app to define custom merge checks that can prevent pull requests from merging",
+    "link": "https://developer.atlassian.com/platform/forge/manifest-reference/modules/bitbucket-merge-check/"
+  },
+  {
+    "name": "bitbucket-project-settings-menu-page-custom-ui"
+  },
+  {
+    "name": "bitbucket-project-settings-menu-page-ui-kit"
+  },
+  {
+    "name": "bitbucket-pull-request-action-custom-ui"
+  },
+  {
+    "name": "bitbucket-pull-request-action-ui-kit"
+  },
+  {
+    "name": "bitbucket-pull-request-card-custom-ui"
+  },
+  {
+    "name": "bitbucket-pull-request-card-ui-kit"
+  },
+  {
+    "name": "bitbucket-pull-request-overview-panel-custom-ui"
+  },
+  {
+    "name": "bitbucket-pull-request-overview-panel-ui-kit"
+  },
+  {
+    "name": "bitbucket-repository-code-file-viewer-custom-ui"
+  },
+  {
+    "name": "bitbucket-repository-code-file-viewer-ui-kit"
+  },
+  {
+    "name": "bitbucket-repository-code-overview-action-custom-ui"
+  },
+  {
+    "name": "bitbucket-repository-code-overview-action-ui-kit"
+  },
+  {
+    "name": "bitbucket-repository-code-overview-card-custom-ui"
+  },
+  {
+    "name": "bitbucket-repository-code-overview-card-ui-kit"
+  },
+  {
+    "name": "bitbucket-repository-code-overview-panel-custom-ui"
+  },
+  {
+    "name": "bitbucket-repository-code-overview-panel-ui-kit"
+  },
+  {
+    "name": "bitbucket-repository-main-menu-page-custom-ui"
+  },
+  {
+    "name": "bitbucket-repository-main-menu-page-ui-kit"
+  },
+  {
+    "name": "bitbucket-repository-settings-menu-page-custom-ui"
+  },
+  {
+    "name": "bitbucket-repository-settings-menu-page-ui-kit"
+  },
+  {
+    "name": "bitbucket-workspace-global-page-custom-ui"
+  },
+  {
+    "name": "bitbucket-workspace-global-page-ui-kit"
+  },
+  {
+    "name": "bitbucket-workspace-personal-settings-page-custom-ui"
+  },
+  {
+    "name": "bitbucket-workspace-personal-settings-page-ui-kit"
+  },
+  {
+    "name": "bitbucket-workspace-settings-menu-page-custom-ui"
+  },
+  {
+    "name": "bitbucket-workspace-settings-menu-page-ui-kit"
+  },
+  {
+    "name": "blank"
+  },
+  {
+    "name": "compass-admin-page-custom-ui"
+  },
+  {
+    "name": "compass-admin-page-ui-kit"
+  },
+  {
+    "name": "compass-component-page-custom-ui"
+  },
+  {
+    "name": "compass-component-page-ui-kit"
+  },
+  {
+    "name": "compass-data-provider"
+  },
+  {
+    "name": "compass-global-page-custom-ui"
+  },
+  {
+    "name": "compass-global-page-ui-kit"
+  },
+  {
+    "name": "compass-team-page-custom-ui"
+  },
+  {
+    "name": "compass-team-page-ui-kit"
+  },
+  {
+    "name": "confluence-background-script-custom-ui"
+  },
+  {
+    "name": "confluence-background-script-ui-kit"
+  },
+  {
+    "name": "confluence-content-action-custom-ui"
+  },
+  {
+    "name": "confluence-content-action-ui-kit"
+  },
+  {
+    "name": "confluence-content-byline-custom-ui"
+  },
+  {
+    "name": "confluence-content-byline-ui-kit"
+  },
+  {
+    "name": "confluence-context-menu-custom-ui"
+  },
+  {
+    "name": "confluence-context-menu-ui-kit"
+  },
+  {
+    "name": "confluence-global-page-custom-ui"
+  },
+  {
+    "name": "confluence-global-page-ui-kit"
+  },
+  {
+    "name": "confluence-global-settings-custom-ui"
+  },
+  {
+    "name": "confluence-global-settings-ui-kit"
+  },
+  {
+    "name": "confluence-homepage-feed-custom-ui"
+  },
+  {
+    "name": "confluence-homepage-feed-ui-kit"
+  },
+  {
+    "name": "confluence-macro-custom-ui"
+  },
+  {
+    "name": "confluence-macro-ui-kit"
+  },
+  {
+    "name": "confluence-macro-with-custom-configuration-custom-ui"
+  },
+  {
+    "name": "confluence-macro-with-custom-configuration-ui-kit"
+  },
+  {
+    "name": "confluence-page-banner-custom-ui"
+  },
+  {
+    "name": "confluence-page-banner-ui-kit"
+  },
+  {
+    "name": "confluence-space-page-custom-ui"
+  },
+  {
+    "name": "confluence-space-page-ui-kit"
+  },
+  {
+    "name": "confluence-space-settings-custom-ui"
+  },
+  {
+    "name": "confluence-space-settings-ui-kit"
+  },
+  {
+    "name": "customer-service-management-crm-import-custom-ui"
+  },
+  {
+    "name": "customer-service-management-crm-import-ui-kit"
+  },
+  {
+    "name": "customer-service-management-queue-page-custom-ui"
+  },
+  {
+    "name": "customer-service-management-queue-page-ui-kit"
+  },
+  {
+    "name": "customer-service-management-request-detail-custom-ui"
+  },
+  {
+    "name": "customer-service-management-request-detail-ui-kit"
+  },
+  {
+    "name": "dashboards-background-script-custom-ui",
+    "title": "Forge Dashboards Background Script Custom UI",
+    "description": "A Forge app that demonstrates how to create a background script with dashboard widget using custom UI.",
+    "link": true
+  },
+  {
+    "name": "dashboards-background-script-ui-kit",
+    "title": "Forge Dashboards Background Script UI Kit",
+    "description": "A Forge app that demonstrates how to create a background script with dashboard widget using UI Kit.",
+    "link": true
+  },
+  {
+    "name": "dashboards-filter-custom-ui",
+    "title": "Forge Dashboards Filter Custom UI (EAP)",
+    "description": "A Forge app that demonstrates how to create a dashboard filter with Custom UI.",
+    "link": true
+  },
+  {
+    "name": "dashboards-filter-ui-kit",
+    "title": "Forge Dashboards Filter UI Kit (EAP)",
+    "description": "A Forge app that demonstrates how to create a dashboard filter with UI Kit.",
+    "link": true
+  },
+  {
+    "name": "dashboards-widget-custom-ui",
+    "title": "Forge Dashboards Widget Custom UI",
+    "description": "A Forge app that demonstrates how to create a dashboard widget with custom UI.",
+    "link": true
+  },
+  {
+    "name": "dashboards-widget-ui-kit",
+    "title": "Forge Dashboards Widget UI Kit",
+    "description": "A Forge app that demonstrates how to create a dashboard widget with UI Kit.",
+    "link": true
+  },
+  {
+    "name": "global-full-page-custom-ui",
+    "title": "Global full page custom UI",
+    "description": "Template for Global full page for custom UI",
+    "link": "https://developer.atlassian.com/platform/forge/manifest-reference/modules/global-full-page/"
+  },
+  {
+    "name": "global-full-page-ui-kit",
+    "title": "Global full page UI Kit",
+    "description": "Template for Global full page module for UI Kit",
+    "link": "https://developer.atlassian.com/platform/forge/manifest-reference/modules/global-full-page/"
+  },
+  {
+    "name": "global-ui",
+    "title": "Global UI",
+    "description": "Forge UI Kit app template for the global:ui module.",
+    "link": "https://developer.atlassian.com/platform/forge/"
+  },
+  {
+    "name": "global-ui-typescript",
+    "title": "Global UI",
+    "description": "Forge TypeScript app template for the global:ui module.",
+    "link": "https://developer.atlassian.com/platform/forge/"
+  },
+  {
+    "name": "jira-action-validator"
+  },
+  {
+    "name": "jira-admin-page-custom-ui"
+  },
+  {
+    "name": "jira-admin-page-ui-kit"
+  },
+  {
+    "name": "jira-backlog-action-custom-ui"
+  },
+  {
+    "name": "jira-backlog-action-ui-kit"
+  },
+  {
+    "name": "jira-board-action-custom-ui"
+  },
+  {
+    "name": "jira-board-action-ui-kit"
+  },
+  {
+    "name": "jira-command-custom-ui"
+  },
+  {
+    "name": "jira-command-ui-kit"
+  },
+  {
+    "name": "jira-custom-field-custom-ui"
+  },
+  {
+    "name": "jira-custom-field-type-custom-ui"
+  },
+  {
+    "name": "jira-custom-field-type-ui-kit"
+  },
+  {
+    "name": "jira-custom-field-ui-kit"
+  },
+  {
+    "name": "jira-dashboard-background-script-custom-ui"
+  },
+  {
+    "name": "jira-dashboard-background-script-ui-kit"
+  },
+  {
+    "name": "jira-dashboard-gadget-custom-ui"
+  },
+  {
+    "name": "jira-dashboard-gadget-ui-kit"
+  },
+  {
+    "name": "jira-entity-property"
+  },
+  {
+    "name": "jira-global-background-script-custom-ui",
+    "title": "Jira global background script Custom UI",
+    "description": "Template for Jira global background script Custom UI",
+    "link": "https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-background-script/"
+  },
+  {
+    "name": "jira-global-background-script-ui-kit",
+    "title": "Jira global background script UI Kit",
+    "description": "Template for Jira global background script UI Kit",
+    "link": "https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-background-script/"
+  },
+  {
+    "name": "jira-global-page-custom-ui"
+  },
+  {
+    "name": "jira-global-page-ui-kit"
+  },
+  {
+    "name": "jira-global-permission"
+  },
+  {
+    "name": "jira-issue-action-custom-ui"
+  },
+  {
+    "name": "jira-issue-action-ui-kit"
+  },
+  {
+    "name": "jira-issue-activity-custom-ui"
+  },
+  {
+    "name": "jira-issue-activity-ui-kit"
+  },
+  {
+    "name": "jira-issue-context-custom-ui"
+  },
+  {
+    "name": "jira-issue-context-ui-kit"
+  },
+  {
+    "name": "jira-issue-navigator-action-custom-ui"
+  },
+  {
+    "name": "jira-issue-navigator-action-ui-kit"
+  },
+  {
+    "name": "jira-issue-panel-custom-ui"
+  },
+  {
+    "name": "jira-issue-panel-ui-kit"
+  },
+  {
+    "name": "jira-issue-view-background-script-custom-ui"
+  },
+  {
+    "name": "jira-issue-view-background-script-ui-kit"
+  },
+  {
+    "name": "jira-jql-function"
+  },
+  {
+    "name": "jira-personal-settings-page-custom-ui"
+  },
+  {
+    "name": "jira-personal-settings-page-ui-kit"
+  },
+  {
+    "name": "jira-project-page-custom-ui"
+  },
+  {
+    "name": "jira-project-page-ui-kit"
+  },
+  {
+    "name": "jira-project-permission"
+  },
+  {
+    "name": "jira-project-settings-page-custom-ui"
+  },
+  {
+    "name": "jira-project-settings-page-ui-kit"
+  },
+  {
+    "name": "jira-service-management-assets-import-type-ui-kit"
+  },
+  {
+    "name": "jira-service-management-organization-panel-custom-ui"
+  },
+  {
+    "name": "jira-service-management-organization-panel-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-footer-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-footer-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-header-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-header-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-profile-panel-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-profile-panel-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-request-create-property-panel-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-request-create-property-panel-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-request-detail-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-request-detail-panel-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-request-detail-panel-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-request-detail-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-request-view-action-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-request-view-action-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-subheader-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-subheader-ui-kit"
+  },
+  {
+    "name": "jira-service-management-portal-user-menu-action-custom-ui"
+  },
+  {
+    "name": "jira-service-management-portal-user-menu-action-ui-kit"
+  },
+  {
+    "name": "jira-service-management-queue-page-custom-ui"
+  },
+  {
+    "name": "jira-service-management-queue-page-ui-kit"
+  },
+  {
+    "name": "jira-sprint-action-custom-ui"
+  },
+  {
+    "name": "jira-sprint-action-ui-kit"
+  },
+  {
+    "name": "jira-time-tracking-provider"
+  },
+  {
+    "name": "jira-ui-modifications-custom-ui"
+  },
+  {
+    "name": "jira-workflow-condition"
+  },
+  {
+    "name": "jira-workflow-condition-custom-ui"
+  },
+  {
+    "name": "jira-workflow-postfunction"
+  },
+  {
+    "name": "jira-workflow-postfunction-custom-ui"
+  },
+  {
+    "name": "jira-workflow-validator"
+  },
+  {
+    "name": "jira-workflow-validator-custom-ui"
+  },
+  {
+    "name": "product-trigger",
+    "title": "Forge Product Trigger",
+    "description": "A Forge app that demonstrates how to use product triggers.",
+    "link": true
+  },
+  {
+    "name": "rovo-agent-rovo",
+    "description": "a sample forge app with rovo-agent module"
+  },
+  {
+    "name": "scheduled-trigger"
+  },
+  {
+    "name": "teamwork-graph-smart-links",
+    "title": "TWG Smart Links",
+    "description": "A sample Forge App with example smart links.",
+    "link": true
+  },
+  {
+    "name": "webtrigger"
+  },
+  {
+    "name": "webtrigger-manual",
+    "title": "Web Trigger",
+    "description": "Forge app template for web triggers with manual packaging.",
+    "link": "https://developer.atlassian.com/platform/forge/"
+  }
+]

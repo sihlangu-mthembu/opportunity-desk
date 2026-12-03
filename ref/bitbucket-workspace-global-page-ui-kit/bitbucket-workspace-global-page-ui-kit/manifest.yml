@@ -1,0 +1,19 @@
+modules:
+  bitbucket:workspaceGlobalPage:
+    - key: hello-world-workspace-global-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Hello World UI Kit
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64

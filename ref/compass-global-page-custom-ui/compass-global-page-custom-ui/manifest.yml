@@ -1,0 +1,18 @@
+modules:
+  compass:globalPage:
+    - key: hello-world-global-page
+      resource: global
+      resolver:
+        function: global
+      title: Hello world
+  function:
+    - key: global
+      handler: global-page.run
+resources:
+  - key: global
+    path: static/global-page/build
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64

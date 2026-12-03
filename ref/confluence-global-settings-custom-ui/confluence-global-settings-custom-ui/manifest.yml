@@ -1,0 +1,18 @@
+modules:
+  confluence:globalSettings:
+    - key: hello-world-content-byline-item
+      resource: main
+      resolver:
+        function: resolver
+      title: Hello World
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: static/hello-world/build
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
