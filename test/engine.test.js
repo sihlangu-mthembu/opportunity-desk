@@ -83,3 +83,24 @@ test('a new password request matches the password pilot and gets a password fix'
   const access = byProfile('access');
   assert.ok(fit(req, access.signature) < fit(req, pwd.signature));
 });
+
+import { stage } from '../src/engine/features.js';
+
+test('statuses map to stages', () => {
+  assert.equal(stage('Waiting for support'), 'queue');
+  assert.equal(stage('Waiting for customer'), 'requester');
+  assert.equal(stage('Waiting for approval'), 'approval');
+  assert.equal(stage('SME Support Required'), 'specialist');
+  assert.equal(stage('In Progress'), 'working');
+});
+
+test('time in stages adds up to the time a resolved request was open', () => {
+  const r = records.find((x) => x.resolved && x.reopened === 0 && x.statusChanges >= 3);
+  const sum = Object.values(r.timeIn).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - r.cycleHours) < 0.05, `${sum} vs ${r.cycleHours}`);
+});
+
+test('password resets mostly wait in the queue, not being worked', () => {
+  const pwd = byProfile('pwd');
+  assert.equal(pwd.bottleneck, 'queue');
+});

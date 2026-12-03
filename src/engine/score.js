@@ -4,6 +4,7 @@
 // business case can show them and a user can change them.
 
 import { tokens } from './cluster.js';
+import { STAGES } from './features.js';
 
 export const DEFAULT_ASSUMPTIONS = {
   minutesPerTouch: 6,          // average handling time each time a person acts on a request
@@ -99,6 +100,12 @@ export function scoreCluster(c, days, a = DEFAULT_ASSUMPTIONS) {
   // Priority favours value, discounted for difficulty and risk.
   const priority = valuePerMonth * (0.5 + 0.5 * feasibility) * (1 - 0.4 * risk.score);
 
+  // Where the time goes: average hours per request in each stage, and each stage's share.
+  const timeIn = Object.fromEntries(STAGES.map((k) => [k, round(mean(recs.map((r) => (r.timeIn ? r.timeIn[k] : 0))), 2)]));
+  const totalTime = STAGES.reduce((x, k) => x + timeIn[k], 0);
+  const timeShare = Object.fromEntries(STAGES.map((k) => [k, totalTime ? round(timeIn[k] / totalTime, 2) : 0]));
+  const bottleneck = STAGES.slice().sort((x, y) => timeIn[y] - timeIn[x])[0];
+
   return {
     id: c.id,
     label: c.label,
@@ -119,6 +126,9 @@ export function scoreCluster(c, days, a = DEFAULT_ASSUMPTIONS) {
     risk: risk.score,
     riskFlags: risk.flags,
     recommendation,
+    timeIn,
+    timeShare,
+    bottleneck: totalTime ? bottleneck : null,
     hoursPerMonth: round(hoursPerMonth),
     hoursSavedPerMonth: round(hoursPerMonth * saved),
     valuePerMonth: Math.round(valuePerMonth),

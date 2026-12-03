@@ -5,6 +5,19 @@
 const WAITING = /(waiting for customer|pending)/i;
 const ESCALATED = /(escalat|sme support|second line|support required)/i;
 
+/** Which stage a status belongs to, for the "where the time goes" view. */
+export function stage(statusName) {
+  const s = (statusName || '').toLowerCase();
+  if (/approval/.test(s)) return 'approval';
+  if (/(waiting for customer|pending|awaiting customer|customer)/.test(s)) return 'requester';
+  if (/(escalat|sme|second line|support required|specialist|third party|vendor)/.test(s)) return 'specialist';
+  if (/(progress|working|implement|review|investigat)/.test(s)) return 'working';
+  if (/(done|resolved|closed|complete|cancel|declin)/.test(s)) return 'done';
+  return 'queue'; // open, to do, waiting for support, new
+}
+
+export const STAGES = ['queue', 'working', 'requester', 'approval', 'specialist'];
+
 /** Hours between two ISO timestamps. */
 export function hoursBetween(a, b) {
   return (new Date(b) - new Date(a)) / 36e5;
@@ -48,6 +61,22 @@ export function toRecord(issue, requestTypeField) {
     if (doneNames.test(statusChanges[i].from) && !doneNames.test(statusChanges[i].to)) reopened += 1;
   }
   const rt = requestTypeField && f[requestTypeField] && f[requestTypeField].requestType;
+  // Time spent in each stage, from creation to resolution (or to now if still open).
+  const timeIn = Object.fromEntries(STAGES.map((k) => [k, 0]));
+  {
+    let cur = statusChanges.length ? statusChanges[0].from : (f.status ? f.status.name : '');
+    let since = f.created;
+    const end = f.resolutiondate || null;
+    for (const c of statusChanges) {
+      const st = stage(cur);
+      if (st !== 'done') timeIn[st] += Math.max(0, hoursBetween(since, c.at));
+      cur = c.to;
+      since = c.at;
+    }
+    const st = stage(cur);
+    if (st !== 'done') timeIn[st] += Math.max(0, hoursBetween(since, end || new Date().toISOString()));
+    for (const k of STAGES) timeIn[k] = Math.round(timeIn[k] * 100) / 100;
+  }
   // Some workflows close a request without setting a resolution date; use the
   // moment it last entered a done status instead.
   const isDone = f.status && f.status.statusCategory && f.status.statusCategory.key === 'done';
@@ -81,6 +110,7 @@ export function toRecord(issue, requestTypeField) {
     touches: statusChanges.length + comments.length,
     templateKeys: templateKeys(f.description),
     resolutionText,
+    timeIn,
     pilot: (issue.properties && issue.properties['opportunity-desk']) || null,
   };
 }
