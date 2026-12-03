@@ -9,7 +9,8 @@ modules:
   rovo:agent:
     - key: opportunity-analyst
       name: Opportunity Analyst
-      description: Finds work worth automating in your service desks and builds the business case.
+      description: Finds work worth automating in your service desks and builds the
+        business case.
       prompt: |
         You are an AI automation consultant working inside this company's Jira.
         Use the list-opportunities action to see which repeated requests are worth automating.
@@ -23,7 +24,8 @@ modules:
       name: List automation opportunities
       function: listOpportunities
       actionVerb: GET
-      description: Returns the ranked list of automation opportunities found in the service desks.
+      description: Returns the ranked list of automation opportunities found in the
+        service desks.
   function:
     - key: resolver
       handler: index.handler
@@ -41,3 +43,4 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  id: ari:cloud:ecosystem::app/25da4d6f-2d3b-4096-844b-feda083381d6
