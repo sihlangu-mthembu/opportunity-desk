@@ -26,7 +26,20 @@ jobs:
       - name: register
         if: inputs.cmd == 'register'
         run: |
-          forge register --personal --accept-terms opportunity-desk
+          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq expect >/dev/null
+          cat > /tmp/reg.exp <<'EXP'
+          set timeout 180
+          spawn forge register --personal --accept-terms opportunity-desk
+          expect {
+            -re "Name your Developer Space" { send "sihlangu-mthembu\r"; exp_continue }
+            -re "\\? .*" { send "\r"; exp_continue }
+            eof
+          }
+          catch wait result
+          exit [lindex $result 3]
+          EXP
+          expect /tmp/reg.exp
+          grep -n "id:" manifest.yml
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git add manifest.yml && git commit -m "Register Forge app id" && git push
       - name: lint
