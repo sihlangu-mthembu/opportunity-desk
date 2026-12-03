@@ -382,6 +382,13 @@ if __name__ == "__main__":
             if not only or p["key"] in only:
                 create_request(p, rng)
         sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "fields":
+        for pair in sys.argv[2:]:
+            desk, rt = pair.split(":")
+            for f in required_fields(desk, rt):
+                print(pair, f.get("fieldId"), "|", f.get("name"), "| required", f.get("required"),
+                      "|", f.get("jiraSchema", {}).get("type"), f.get("jiraSchema", {}).get("custom", ""))
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "inspect":
         for key in sys.argv[2:]:
             code, st = api("GET", f"/rest/api/3/issue/{key}?fields=status,issuetype")
