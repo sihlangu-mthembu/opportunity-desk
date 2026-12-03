@@ -31,7 +31,41 @@ const Tile = ({ label, value }) => (
   </Box>
 );
 
-const Detail = ({ o, onClose }) => (
+const Actions = ({ o, pilots, onPilot }) => {
+  const [busy, setBusy] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const running = (pilots || []).some((p) => p.id === o.id && p.status === 'running');
+  const call = async (name) => {
+    setBusy(name);
+    const res = await invoke(name, { id: o.id });
+    setBusy(null);
+    if (res && res.error) setMsg({ appearance: 'error', text: res.error });
+    else if (name === 'writeBusinessCase') setMsg({ appearance: 'success', text: `Business case written in Confluence: ${res.title}`, url: res.url });
+    else { setMsg({ appearance: 'success', text: 'Shadow pilot started. New matching requests will get a suggested fix for a person to approve.' }); onPilot(); }
+  };
+  return (
+    <Stack space="space.100">
+      <Inline space="space.100">
+        <Button appearance="primary" isDisabled={!!busy} onClick={() => call('writeBusinessCase')}>
+          {busy === 'writeBusinessCase' ? 'Writing…' : 'Write business case in Confluence'}
+        </Button>
+        {o.recommendation === 'automate' || o.recommendation === 'assist' ? (
+          <Button isDisabled={!!busy || running} onClick={() => call('startPilot')}>
+            {running ? 'Pilot running' : busy === 'startPilot' ? 'Starting…' : 'Start shadow pilot'}
+          </Button>
+        ) : null}
+      </Inline>
+      {msg ? (
+        <SectionMessage appearance={msg.appearance}>
+          <Text>{msg.text}</Text>
+          {msg.url ? <Link href={msg.url} openNewTab>Open the page</Link> : null}
+        </SectionMessage>
+      ) : null}
+    </Stack>
+  );
+};
+
+const Detail = ({ o, pilots, onPilot, onClose }) => (
   <Modal onClose={onClose} width="large">
     <ModalHeader><ModalTitle>{o.label}</ModalTitle></ModalHeader>
     <ModalBody>
@@ -65,6 +99,7 @@ const Detail = ({ o, onClose }) => (
           </List>
         </Stack>
         {o.topResolution ? <Text>Most common fix: "{o.topResolution}"</Text> : null}
+        <Actions o={o} pilots={pilots} onPilot={onPilot} />
       </Stack>
     </ModalBody>
     <ModalFooter><Button onClick={onClose}>Close</Button></ModalFooter>
@@ -123,6 +158,46 @@ const Opportunities = ({ data, running, onRun, onOpen }) => {
   );
 };
 
+const Pilots = ({ data, onRun, running }) => {
+  const pilots = (data && data.pilots) || [];
+  if (!pilots.length) {
+    return <Text>No pilots yet. Open a kind of work on the Opportunities tab and start a shadow pilot.</Text>;
+  }
+  const cmp = (label, before, after, fmt) => ({ key: label, cells: [
+    { key: 'a', content: label }, { key: 'b', content: before == null ? 'n/a' : fmt(before) }, { key: 'c', content: after == null ? 'not enough yet' : fmt(after) }] });
+  return (
+    <Stack space="space.300">
+      <Inline space="space.200" alignBlock="center" spread="space-between">
+        <Text>Results count only requests where a person approved or rejected the suggestion. Figures update when discovery runs.</Text>
+        <Button onClick={onRun} isDisabled={running}>{running ? 'Updating…' : 'Update results'}</Button>
+      </Inline>
+      {pilots.map((p) => (
+        <Stack key={p.id} space="space.150">
+          <Inline space="space.100" alignBlock="center">
+            <Heading as="h3">{p.label}</Heading>
+            <Lozenge appearance={p.status === 'running' ? 'inprogress' : 'default'}>{p.status}</Lozenge>
+          </Inline>
+          <Inline space="space.200" shouldWrap>
+            <Tile label="Suggestions made" value={String(p.suggestions)} />
+            <Tile label="Approved by a person" value={p.approvalRate == null ? 'n/a' : pct(p.approvalRate)} />
+            <Tile label="Time to a suggested fix" value={p.medianMinutesToSuggestion == null ? 'n/a' : `${p.medianMinutesToSuggestion} min`} />
+            <Tile label="Waiting for a decision" value={String(p.pending)} />
+          </Inline>
+          <DynamicTable
+            head={{ cells: [{ key: 'a', content: 'Measure' }, { key: 'b', content: 'Before the pilot' }, { key: 'c', content: 'Approved suggestions' }] }}
+            rows={[
+              cmp('Median time to resolve', p.before.medianCycleHours, p.after.medianCycleHours, hrs),
+              cmp('Touches per request', p.before.avgTouches, p.after.avgTouches, (x) => String(x)),
+              cmp('Reopened after resolution', p.before.reopenRate, p.after.reopenRate, pct),
+            ]}
+          />
+          {p.rejectionNotes.length ? <Text>Recent rejection notes: {p.rejectionNotes.join(' | ')}</Text> : null}
+        </Stack>
+      ))}
+    </Stack>
+  );
+};
+
 const Settings = ({ onSaved }) => {
   const [s, setS] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -177,6 +252,7 @@ const App = () => {
       <Tabs id="main">
         <TabList>
           <Tab>Opportunities</Tab>
+          <Tab>Pilots</Tab>
           <Tab>Assumptions</Tab>
         </TabList>
         <TabPanel>
@@ -185,10 +261,13 @@ const App = () => {
           </Box>
         </TabPanel>
         <TabPanel>
+          <Box xcss={pad}><Pilots data={data} onRun={run} running={running} /></Box>
+        </TabPanel>
+        <TabPanel>
           <Box xcss={pad}><Settings onSaved={run} /></Box>
         </TabPanel>
       </Tabs>
-      <ModalTransition>{open ? <Detail o={open} onClose={() => setOpen(null)} /> : null}</ModalTransition>
+      <ModalTransition>{open ? <Detail o={open} pilots={data && data.pilots} onPilot={run} onClose={() => setOpen(null)} /> : null}</ModalTransition>
     </Stack>
   );
 };

@@ -77,5 +77,6 @@ export function toRecord(issue, requestTypeField) {
     touches: statusChanges.length + comments.length,
     templateKeys: templateKeys(f.description),
     resolutionText,
+    pilot: (issue.properties && issue.properties['opportunity-desk']) || null,
   };
 }

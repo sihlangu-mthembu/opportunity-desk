@@ -70,3 +70,16 @@ test('messy work (broken assets, problems) scores low on feasibility', () => {
 test('value equals hours saved times hourly cost', () => {
   for (const s of ranked) assert.ok(Math.abs(s.valuePerMonth - s.hoursSavedPerMonth * 320) <= 320 * 0.1 + 1);
 });
+
+import { fit, closestFix } from '../src/engine/match.js';
+
+test('a new password request matches the password pilot and gets a password fix', () => {
+  const pwd = byProfile('pwd');
+  const req = { project: 'ITS', requestType: 'Get IT help', summary: 'Locked out of Sage Payroll',
+    description: 'System: Sage Payroll\nUsername: a.b\nLocation: Cape Town office\nError shown: Password expired\n' };
+  assert.ok(fit(req, pwd.signature) >= 0.5, `fit ${fit(req, pwd.signature)}`);
+  const fix = closestFix(req, pwd.library);
+  assert.match(fix.resolution, /password|unlock/i);
+  const access = byProfile('access');
+  assert.ok(fit(req, access.signature) < fit(req, pwd.signature));
+});

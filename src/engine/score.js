@@ -124,8 +124,31 @@ export function scoreCluster(c, days, a = DEFAULT_ASSUMPTIONS) {
     valuePerMonth: Math.round(valuePerMonth),
     priority: Math.round(priority),
     examples: recs.slice(-3).map((r) => ({ key: r.key, summary: r.summary })),
+    // What a pilot needs to recognise this kind of work and suggest a fix.
+    signature: {
+      project: c.project,
+      requestType: c.requestType,
+      words: topWords(recs),
+      templateKeys: commonKeys(recs),
+    },
+    library: done.filter((r) => r.resolutionText).slice(-40).map((r) => ({
+      key: r.key, words: tokens(`${r.summary} ${r.description}`).slice(0, 30), resolution: r.resolutionText,
+    })),
     topResolution: mostCommonResolution(done.map((r) => r.resolutionText)),
   };
+}
+
+function topWords(recs) {
+  const count = new Map();
+  for (const r of recs) for (const t of new Set(tokens(r.summary))) count.set(t, (count.get(t) || 0) + 1);
+  return [...count.entries()].filter(([, c]) => c >= Math.max(2, recs.length * 0.2))
+    .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
+}
+
+function commonKeys(recs) {
+  const count = new Map();
+  for (const r of recs) for (const k of new Set(r.templateKeys)) count.set(k, (count.get(k) || 0) + 1);
+  return [...count.entries()].filter(([, c]) => c >= recs.length * 0.5).map(([k]) => k);
 }
 
 function mostCommonResolution(texts) {
@@ -139,6 +162,6 @@ function mostCommonResolution(texts) {
 export function rank(clusters, days, a = DEFAULT_ASSUMPTIONS) {
   return clusters
     .map((c) => scoreCluster(c, days, a))
-    .filter((s) => s.volume > 0)
+    .filter((s) => s.volume >= 3)
     .sort((x, y) => y.priority - x.priority);
 }

@@ -25,7 +25,7 @@ export async function fetchIssues({ projects, days, limit = 1500 }) {
   const issues = [];
   let nextPageToken;
   do {
-    const body = { jql, fields, expand: 'changelog', maxResults: 100 };
+    const body = { jql, fields, expand: 'changelog', maxResults: 100, properties: ['opportunity-desk'] };
     if (nextPageToken) body.nextPageToken = nextPageToken;
     const res = await api.asApp().requestJira(route`/rest/api/2/search/jql`, {
       method: 'POST',

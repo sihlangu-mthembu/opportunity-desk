@@ -6,26 +6,21 @@ modules:
         function: resolver
       render: native
       title: Opportunity Desk
-  rovo:agent:
-    - key: opportunity-analyst
-      name: Opportunity Analyst
-      description: Finds work worth automating in your service desks and builds the
-        business case.
-      prompt: |
-        You are an AI automation consultant working inside this company's Jira.
-        Use the list-opportunities action to see which repeated requests are worth automating.
-        Every number you quote must come from an action result. Never invent figures.
-      conversationStarters:
-        - What should we automate first?
-      actions:
-        - list-opportunities
-  action:
-    - key: list-opportunities
-      name: List automation opportunities
-      function: listOpportunities
-      actionVerb: GET
-      description: Returns the ranked list of automation opportunities found in the
-        service desks.
+  jira:issuePanel:
+    - key: opportunity-desk-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Opportunity Desk
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  trigger:
+    - key: pilot-on-create
+      function: onIssueCreated
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
   scheduledTrigger:
     - key: daily-discovery
       function: dailyDiscovery
@@ -39,30 +34,108 @@ modules:
         authentication: none
       response:
         type: dynamic
+  rovo:agent:
+    - key: opportunity-analyst
+      name: Opportunity Analyst
+      description: Finds the service-desk work worth automating, writes the business case and runs a safe pilot.
+      prompt: resource:agent;agent-prompt.txt
+      conversationStarters:
+        - What should we automate first?
+        - Write a business case for the top opportunity
+        - How is the pilot going?
+      actions:
+        - list-opportunities
+        - get-opportunity
+        - create-business-case
+        - start-shadow-pilot
+        - get-pilot-results
+  action:
+    - key: list-opportunities
+      name: List automation opportunities
+      function: listOpportunities
+      actionVerb: GET
+      description: Returns the kinds of repeated service-desk work, ranked by value adjusted for feasibility and risk, with hours and rand figures computed from Jira data.
+    - key: get-opportunity
+      name: Get one opportunity
+      function: getOpportunity
+      actionVerb: GET
+      description: Returns every measure behind one kind of work, its recommendation and its business-case numbers.
+      inputs:
+        opportunity:
+          title: Kind of work
+          type: string
+          required: true
+          description: The id or name of the kind of work, for example "password" or an id from list-opportunities.
+    - key: create-business-case
+      name: Create business case page
+      function: createBusinessCase
+      actionVerb: CREATE
+      description: Writes a Confluence business case for one kind of work. All figures are computed by the app; the agent supplies only the executive summary.
+      inputs:
+        opportunity:
+          title: Kind of work
+          type: string
+          required: true
+          description: The id or name of the kind of work.
+        executiveSummary:
+          title: Executive summary
+          type: string
+          required: false
+          description: Three or four plain sentences for a manager. Do not include numbers that did not come from an action result.
+    - key: start-shadow-pilot
+      name: Start shadow-mode pilot
+      function: startShadowPilot
+      actionVerb: CREATE
+      description: Starts a pilot in which the app suggests a fix on each new matching request and a person approves or rejects it. Nothing is sent to requesters automatically.
+      inputs:
+        opportunity:
+          title: Kind of work
+          type: string
+          required: true
+          description: The id or name of the kind of work to pilot.
+    - key: get-pilot-results
+      name: Get pilot results
+      function: getPilotResults
+      actionVerb: GET
+      description: Returns before-and-after results for every pilot - suggestions made, approval rate, time to suggestion, time to resolve and touches.
   function:
+    - key: resolver
+      handler: index.handler
+    - key: onIssueCreated
+      handler: index.onIssueCreated
     - key: dailyDiscovery
       handler: index.dailyDiscovery
     - key: devCheck
       handler: index.devCheck
-    - key: resolver
-      handler: index.handler
     - key: listOpportunities
       handler: index.listOpportunities
+    - key: getOpportunity
+      handler: index.getOpportunity
+    - key: createBusinessCase
+      handler: index.createBusinessCase
+    - key: startShadowPilot
+      handler: index.startShadowPilot
+    - key: getPilotResults
+      handler: index.getPilotResults
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: agent
+    path: resource
 permissions:
   scopes:
     - read:jira-work
-    - storage:app
-    - read:jira-user
     - write:jira-work
+    - read:jira-user
+    - storage:app
     - read:space:confluence
     - read:page:confluence
     - write:page:confluence
 app:
   runtime:
     name: nodejs24.x
-    memoryMB: 256
+    memoryMB: 512
     architecture: arm64
   id: ari:cloud:ecosystem::app/25da4d6f-2d3b-4096-844b-feda083381d6

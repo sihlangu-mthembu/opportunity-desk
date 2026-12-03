@@ -4,6 +4,8 @@ import { fetchIssues } from './jira.js';
 import { toRecord } from './engine/features.js';
 import { cluster } from './engine/cluster.js';
 import { rank, DEFAULT_ASSUMPTIONS } from './engine/score.js';
+import { pilotResults } from './engine/results.js';
+import { listPilots } from './pilot.js';
 
 export const DEFAULT_SETTINGS = {
   projects: ['ITS', 'HR', 'FAC'],
@@ -36,7 +38,11 @@ export async function runDiscovery() {
   const { issues, rtField } = await fetchIssues(settings);
   const records = issues.map((i) => toRecord(i, rtField));
   const days = coveredDays(records, settings.days);
-  const opportunities = rank(cluster(records), days, settings);
+  const ranked = rank(cluster(records), days, settings);
+  // Past fixes are stored per kind of work (for pilots), not in the main result.
+  for (const o of ranked) await kvs.set(`library:${o.id}`, o.library);
+  const opportunities = ranked.map(({ library, ...rest }) => rest);
+  const pilots = pilotResults(await listPilots(), records);
   const totals = {
     requests: records.length,
     days: Math.round(days * 10) / 10,
@@ -50,6 +56,7 @@ export async function runDiscovery() {
     settings,
     totals,
     opportunities,
+    pilots,
   };
   await kvs.set('discovery', result);
   return result;

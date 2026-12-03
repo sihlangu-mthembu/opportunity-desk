@@ -1,25 +1,27 @@
-// Backend functions the Opportunity Desk page calls with invoke().
+// Backend functions the Opportunity Desk page and issue panel call with invoke().
 import Resolver from '@forge/resolver';
 import { runDiscovery, lastDiscovery, getSettings, saveSettings } from '../analysis.js';
 import { serviceDeskProjects } from '../jira.js';
+import { writeCase, caseNumbers } from '../businessCase.js';
+import { startPilot, stopPilot, getProperty, decide } from '../pilot.js';
 
 const resolver = new Resolver();
+const fail = (e) => { console.error(e); return { error: String((e && e.message) || e) }; };
+
+async function findOpportunity(id) {
+  const d = await lastDiscovery();
+  const o = d && d.opportunities.find((x) => x.id === id);
+  if (!o) throw new Error('That kind of work is not in the latest discovery. Run discovery again.');
+  return { o, d };
+}
 
 resolver.define('getDiscovery', async () => lastDiscovery());
 
 resolver.define('runDiscovery', async () => {
-  try {
-    return await runDiscovery();
-  } catch (e) {
-    console.error('discovery failed', e);
-    return { error: String(e.message || e) };
-  }
+  try { return await runDiscovery(); } catch (e) { return fail(e); }
 });
 
-resolver.define('getSettings', async () => ({
-  settings: await getSettings(),
-  projects: await serviceDeskProjects(),
-}));
+resolver.define('getSettings', async () => ({ settings: await getSettings(), projects: await serviceDeskProjects() }));
 
 resolver.define('saveSettings', async ({ payload }) => {
   const patch = {};
@@ -29,6 +31,33 @@ resolver.define('saveSettings', async ({ payload }) => {
     if (Number.isFinite(v) && v > 0) patch[k] = v;
   }
   return saveSettings(patch);
+});
+
+resolver.define('caseNumbers', async ({ payload }) => {
+  try { const { o } = await findOpportunity(payload.id); return caseNumbers(o); } catch (e) { return fail(e); }
+});
+
+resolver.define('writeBusinessCase', async ({ payload }) => {
+  try { const { o, d } = await findOpportunity(payload.id); return await writeCase(o, d); } catch (e) { return fail(e); }
+});
+
+resolver.define('startPilot', async ({ payload }) => {
+  try { const { o } = await findOpportunity(payload.id); return await startPilot(o); } catch (e) { return fail(e); }
+});
+
+resolver.define('stopPilot', async ({ payload }) => {
+  try { return await stopPilot(payload.id); } catch (e) { return fail(e); }
+});
+
+// Issue panel
+resolver.define('getSuggestion', async ({ context }) => {
+  const key = context.extension && context.extension.issue && context.extension.issue.key;
+  return key ? { key, suggestion: await getProperty(key) } : { key: null, suggestion: null };
+});
+
+resolver.define('decide', async ({ payload, context }) => {
+  const key = context.extension && context.extension.issue && context.extension.issue.key;
+  try { return await decide(key, { ...payload, accountId: context.accountId }); } catch (e) { return fail(e); }
 });
 
 export const handler = resolver.getDefinitions();

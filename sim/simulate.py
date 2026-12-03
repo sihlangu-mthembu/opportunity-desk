@@ -320,9 +320,41 @@ def move(key, want):
     return False
 
 
+ACCEPT = {"pwd": 0.92, "access": 0.8, "vpn": 0.75, "hr-leave-balance": 0.9, "hr-letter": 0.85,
+          "hr-payslip": 0.55, "hr-leave-request": 0.85, "badge": 0.85, "hr-onboarding": 0.6, "hr-bank-change": 0.5}
+REJECT_NOTES = ["Right kind of fix, but this user needed a different system.", "Needed manager approval first.",
+                "Suggestion was for a different problem.", "Requester had already tried this."]
+
+
+def review_pilot_suggestion(key, p, rng):
+    """The simulated agent reviews an Opportunity Desk suggestion, as a person would in the issue panel.
+    Returns True if the request was resolved with the suggestion."""
+    code, body = api("GET", f"/rest/api/3/issue/{key}/properties/opportunity-desk", ok=(200, 404))
+    if code != 200 or not isinstance(body, dict):
+        return False
+    prop = body.get("value") or {}
+    if prop.get("status") != "pending":
+        return False
+    approve = rng.random() < ACCEPT.get(p["key"], 0.6)
+    prop.update(status="approved" if approve else "rejected", decidedAt=now().isoformat(),
+                decidedBy="simulated agent")
+    if not approve:
+        prop["note"] = rng.choice(REJECT_NOTES)
+    else:
+        prop["sent"] = True
+        comment(key, prop.get("suggestion", ""), public=True)
+    api("PUT", f"/rest/api/3/issue/{key}/properties/opportunity-desk", json=prop)
+    if approve:
+        move(key, "done")
+    print(f"    pilot suggestion on {key}: {prop['status']}")
+    return approve
+
+
 def do_step(key, step, p, ctx, rng):
     d = step["do"]
     if d == "start":
+        if review_pilot_suggestion(key, p, rng):
+            return "finished"
         api("PUT", f"/rest/api/3/issue/{key}/assignee", json={"accountId": ME})
         move(key, "progress")
         comment(key, "Picked up. Checking the details now.", public=False)
@@ -371,10 +403,13 @@ def work_open_requests(rng):
                     continue
                 if dt.datetime.fromisoformat(step["at"]) > now():
                     break
-                do_step(key, step, p, plan["ctx"], rng)
+                outcome = do_step(key, step, p, plan["ctx"], rng)
                 plan["done"].append(i)
                 changed = True
                 done_count += 1
+                if outcome == "finished":
+                    plan["done"] = list(range(len(plan["steps"])))
+                    break
             if changed:
                 api("PUT", f"/rest/api/3/issue/{key}/properties/{PROP}", json=plan)
             if len(plan["done"]) == len(plan["steps"]):
