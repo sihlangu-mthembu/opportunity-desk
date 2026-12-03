@@ -6,6 +6,10 @@ on:
         description: "script in sim/ to run"
         required: true
         default: inspect_site.py
+      args:
+        description: "arguments"
+        required: false
+        default: ""
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -15,4 +19,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q requests
-      - run: python3 sim/${{ inputs.script }}
+      - run: python3 sim/${{ inputs.script }} ${{ inputs.args }}

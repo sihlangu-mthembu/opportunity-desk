@@ -1,0 +1,145 @@
+"""Simulated demand for the demo site's service desks.
+
+Each profile is one kind of repeated request. The numbers describe how the
+simulated team handles it, so the app has something real to discover:
+some requests are high volume and routine (good automation candidates),
+some are rare or messy (poor candidates), and some touch personal or
+financial data (need a human in the loop).
+
+All people and companies are fictional.
+"""
+
+FIRST = ["Thandi", "Sipho", "Lerato", "Johan", "Ayesha", "Pieter", "Nomvula", "Kagiso",
+         "Megan", "Rui", "Zanele", "Bongani", "Priya", "Liam", "Naledi", "Tshepo",
+         "Fatima", "Wian", "Lindiwe", "Musa", "Anele", "Chloe", "Themba", "Imran"]
+LAST = ["Dlamini", "Nkosi", "van der Merwe", "Naidoo", "Botha", "Mokoena", "Pillay",
+        "Khumalo", "Smith", "Pretorius", "Ndlovu", "Jacobs", "Mahlangu", "Govender",
+        "Fourie", "Sithole", "Adams", "Mthembu-Ross", "Venter", "Zulu"]
+SYSTEMS = ["Sage Payroll", "SAP S/4HANA", "Salesforce", "Microsoft 365", "Jira", "Confluence",
+           "Power BI", "Xero", "Workday", "GitHub", "Tableau", "SharePoint"]
+SITES = ["Cape Town office", "Johannesburg office", "Durban office", "Pretoria office"]
+LAPTOPS = ["Dell Latitude 5450", "MacBook Air M4", "Lenovo ThinkPad T14", "HP EliteBook 840"]
+
+# rate: expected requests per working hour across the whole company
+# touches: (min, max) internal handling steps before resolution
+# first_response_h / work_h: lognormal medians in working hours
+# p_wait: chance the agent must ask the requester for more information
+# p_escalate: chance it goes to second line
+# p_reopen: chance the requester reopens it after resolution
+# templated: True if the request arrives in a fixed structure
+PROFILES = [
+    # ---------------- IT Support (servicedesk 1) ----------------
+    dict(key="pwd", desk=1, rt=1, dept="IT Support", rate=1.6,
+         summaries=["Locked out of {system}", "Password reset needed for {system}",
+                    "Can't log in to {system} - account locked", "Forgot my {system} password"],
+         description="System: {system}\nUsername: {user}\nLocation: {site}\nError shown: {err}\n",
+         errs=["Account locked after too many attempts", "Password expired", "Invalid credentials"],
+         resolutions=["Reset the password and unlocked the account in {system} admin. User confirmed they can log in.",
+                      "Unlocked the account and sent a temporary password through the secure channel. Login confirmed."],
+         touches=(1, 2), first_response_h=0.5, work_h=0.4, p_wait=0.08, p_escalate=0.03, p_reopen=0.04,
+         templated=True),
+    dict(key="access", desk=1, rt=8, dept="IT Support", rate=1.1,
+         summaries=["Access to {system} for {name}", "Need {system} licence", "Request {role} access to {system}"],
+         description="System: {system}\nAccess level: {role}\nEmployee: {name}\nManager approval: {manager}\nBusiness reason: {reason}\n",
+         roles=["read-only", "editor", "admin"],
+         reasons=["Joined the finance team", "Needs to approve invoices", "Project reporting", "Covering for a colleague on leave"],
+         resolutions=["Confirmed approval from {manager} and granted {role} access to {system}. Licence assigned.",
+                      "Manager approval checked. Added {name} to the {system} {role} group."],
+         touches=(2, 4), first_response_h=1.5, work_h=1.0, p_wait=0.25, p_escalate=0.06, p_reopen=0.05,
+         templated=True),
+    dict(key="vpn", desk=1, rt=4, dept="IT Support", rate=0.5,
+         summaries=["VPN not connecting from home", "Set up VPN on new laptop", "Wi-Fi access for {site}"],
+         description="Device: {laptop}\nLocation: {site}\nWhat happens: {err}\n",
+         errs=["Connection times out", "Authentication fails", "Never prompts for MFA"],
+         resolutions=["Re-issued the VPN profile and certificate. Connection tested with the user.",
+                      "Reset the MFA enrolment for the VPN client. User connected successfully."],
+         touches=(2, 3), first_response_h=1.0, work_h=0.8, p_wait=0.2, p_escalate=0.08, p_reopen=0.06,
+         templated=True),
+    dict(key="broken", desk=1, rt=13, dept="IT Support", rate=0.35,
+         summaries=["Laptop screen cracked", "Keyboard keys not working", "Docking station dead at {site}",
+                    "Laptop won't charge", "Monitor flickering"],
+         description="{free}\n",
+         frees=["My {laptop} fell off the desk this morning and now the screen has lines across it.",
+                "Since yesterday a few keys stopped working, I spilled some coffee last week, not sure if related.",
+                "The docking station at my desk has no lights. Tried another cable."],
+         resolutions=["Booked the device in for repair with the supplier and issued a loan laptop.",
+                      "Replaced the faulty unit from stock and updated the asset register."],
+         touches=(3, 6), first_response_h=2.0, work_h=6.0, p_wait=0.35, p_escalate=0.3, p_reopen=0.1,
+         templated=False),
+    dict(key="problem", desk=1, rt=15, dept="IT Support", rate=0.15,
+         summaries=["Shared drive very slow", "Teams calls dropping for whole floor", "Printer queue stuck at {site}"],
+         description="{free}\n",
+         frees=["Several of us noticed it since Monday. Not sure what changed.",
+                "It happens a few times a day, usually in the afternoon."],
+         resolutions=["Root cause found in a network switch configuration; change raised and applied.",
+                      "Cleared the print spooler and patched the print server."],
+         touches=(4, 9), first_response_h=3.0, work_h=16.0, p_wait=0.4, p_escalate=0.6, p_reopen=0.15,
+         templated=False),
+    # ---------------- Human Resources (servicedesk 4) ----------------
+    dict(key="hr-leave-balance", desk=4, rt=42, dept="Human Resources", rate=0.8,
+         summaries=["What is my leave balance?", "Annual leave days remaining", "How many sick days do I have left"],
+         description="Employee: {name}\nEmployee number: {empno}\nQuestion: {q}\n",
+         qs=["How many annual leave days do I have left for this cycle?", "Please confirm my sick leave balance."],
+         resolutions=["Checked the HR system and replied with the current balance for {name}.",
+                      "Sent the leave balance statement from the HR system."],
+         touches=(1, 2), first_response_h=2.0, work_h=0.3, p_wait=0.05, p_escalate=0.02, p_reopen=0.03,
+         templated=True, personal=True),
+    dict(key="hr-letter", desk=4, rt=42, dept="Human Resources", rate=0.45,
+         summaries=["Proof of employment letter", "Letter confirming employment for bank", "Employment confirmation for rental application"],
+         description="Employee: {name}\nEmployee number: {empno}\nAddressed to: {addressee}\nInclude salary: {inc}\n",
+         addressees=["Standard Bank", "FNB", "Pam Golding Rentals", "To whom it may concern", "Nedbank"],
+         resolutions=["Generated the employment confirmation letter from the template, signed and sent to {name}.",
+                      "Letter prepared on letterhead and emailed to the employee."],
+         touches=(2, 3), first_response_h=3.0, work_h=0.6, p_wait=0.1, p_escalate=0.05, p_reopen=0.04,
+         templated=True, personal=True, money=True),
+    dict(key="hr-payslip", desk=4, rt=42, dept="Human Resources", rate=0.4,
+         summaries=["Payslip query - deduction I don't recognise", "Tax certificate (IRP5) copy", "Overtime missing from payslip"],
+         description="Employee: {name}\nEmployee number: {empno}\nPay period: {period}\nQuery: {q}\n",
+         qs=["There is a deduction I don't recognise on my payslip.", "Please resend my IRP5 for the last tax year.",
+             "My overtime from last month is missing."],
+         resolutions=["Checked payroll records with the payroll team and explained the deduction to {name}.",
+                      "Corrected the overtime in the next payroll run and confirmed with the employee."],
+         touches=(3, 5), first_response_h=3.0, work_h=2.5, p_wait=0.3, p_escalate=0.35, p_reopen=0.12,
+         templated=True, personal=True, money=True),
+    dict(key="hr-leave-request", desk=4, rt=95, dept="Human Resources", rate=0.6,
+         summaries=["Annual leave {dates}", "Leave request: {dates}", "Family responsibility leave {dates}"],
+         description="Employee: {name}\nDates: {dates}\nType: {leavetype}\nManager: {manager}\n",
+         leavetypes=["Annual", "Family responsibility", "Study"],
+         resolutions=["Manager {manager} approved. Leave captured in the HR system.",
+                      "Approved by the line manager and recorded."],
+         touches=(1, 3), first_response_h=4.0, work_h=0.3, p_wait=0.1, p_escalate=0.02, p_reopen=0.02,
+         templated=True, personal=True),
+    dict(key="hr-bank-change", desk=4, rt=41, dept="Human Resources", rate=0.12,
+         summaries=["Update my bank details for salary", "Change of banking details"],
+         description="Employee: {name}\nEmployee number: {empno}\nNew bank: {bank}\nProof attached: yes\n",
+         banks=["Capitec", "Absa", "FNB", "TymeBank"],
+         resolutions=["Verified the change by phone call-back to the number on file, then updated payroll.",
+                      "Identity verified in person and bank details updated with dual sign-off."],
+         touches=(3, 5), first_response_h=3.0, work_h=1.5, p_wait=0.3, p_escalate=0.2, p_reopen=0.03,
+         templated=True, personal=True, money=True, irreversible=True),
+    dict(key="hr-onboarding", desk=4, rt=39, dept="Human Resources", rate=0.1,
+         summaries=["Onboarding: {name} starting {start}", "New hire setup for {name}"],
+         description="New employee: {name}\nStart date: {start}\nRole: {jobrole}\nSite: {site}\nLaptop: {laptop}\n",
+         jobroles=["Financial Analyst", "Sales Representative", "Data Engineer", "Payroll Officer"],
+         resolutions=["Contract, payroll, IT accounts, laptop and induction booked. Checklist complete.",
+                      "All onboarding steps completed with IT and facilities."],
+         touches=(6, 10), first_response_h=4.0, work_h=12.0, p_wait=0.4, p_escalate=0.2, p_reopen=0.05,
+         templated=True, personal=True),
+    # ---------------- Facilities (servicedesk 5) ----------------
+    dict(key="badge", desk=5, rt=56, dept="Facilities", rate=0.35,
+         summaries=["Access badge for {name}", "Lost access card", "Badge not opening {site} doors"],
+         description="Employee: {name}\nSite: {site}\nReason: {reason}\n",
+         reasons=["New starter", "Card lost", "Card stopped working"],
+         resolutions=["Printed and activated a new badge for {site}. Old card deactivated.",
+                      "Re-encoded the badge and tested it at reception."],
+         touches=(2, 3), first_response_h=2.0, work_h=0.5, p_wait=0.1, p_escalate=0.03, p_reopen=0.04,
+         templated=True),
+    dict(key="maintenance", desk=5, rt=44, dept="Facilities", rate=0.3,
+         summaries=["Aircon not working on 3rd floor", "Leak in kitchen at {site}", "Lights out in boardroom",
+                    "Load-shedding: generator didn't start"],
+         description="{free}\n",
+         frees=["It started this morning and it is getting worse.", "Please send someone, we have a client meeting at 2."],
+         resolutions=["Contractor attended and repaired. Job card filed.", "Fixed by the building maintenance team."],
+         touches=(3, 6), first_response_h=1.5, work_h=8.0, p_wait=0.2, p_escalate=0.4, p_reopen=0.12,
+         templated=False),
+]
