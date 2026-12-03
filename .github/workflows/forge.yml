@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "register | lint | deploy | install | upgrade | logs | release"
+        description: "register | lint | deploy | install | upgrade | logs | release | check"
         required: true
         default: deploy
 permissions:
@@ -48,6 +48,16 @@ jobs:
         run: |
           forge install --non-interactive --confirm-scopes --upgrade --site $SITE --product jira -e development || true
           forge install --non-interactive --confirm-scopes --upgrade --site $SITE --product confluence -e development || true
+      - name: check
+        if: inputs.cmd == 'check'
+        run: |
+          URL=$(forge webtrigger create --non-interactive -f dev-check -s $SITE -p jira -e development | grep -o 'https://[^ ]*' | head -1)
+          curl -sS --max-time 60 "$URL" | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin); print('took', d['tookMs'], 'ms; totals', d['totals'])
+          for o in d['opportunities'][:25]:
+              print(f\"{o['label'][:55]:55} vol {o['volume']:4} /mo {o['perMonth']:6} touch {o['avgTouches']:4} feas {o['feasibility']:.2f} risk {o['risk']:.2f} {o['recommendation']:9} R{o['valuePerMonth']}\")
+          "
       - name: logs
         if: always() && inputs.cmd == 'logs'
         run: forge logs -e development -n 200 --since 2h

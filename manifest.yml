@@ -26,7 +26,24 @@ modules:
       actionVerb: GET
       description: Returns the ranked list of automation opportunities found in the
         service desks.
+  scheduledTrigger:
+    - key: daily-discovery
+      function: dailyDiscovery
+      interval: day
+  webtrigger:
+    # Development only: lets CI check the analysis without a browser. Removed before submission.
+    - key: dev-check
+      function: devCheck
+      urlFormat: v2
+      request:
+        authentication: none
+      response:
+        type: dynamic
   function:
+    - key: dailyDiscovery
+      handler: index.dailyDiscovery
+    - key: devCheck
+      handler: index.devCheck
     - key: resolver
       handler: index.handler
     - key: listOpportunities
