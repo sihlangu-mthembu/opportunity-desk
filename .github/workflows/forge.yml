@@ -26,19 +26,10 @@ jobs:
       - name: register
         if: inputs.cmd == 'register'
         run: |
-          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq expect >/dev/null
-          cat > /tmp/reg.exp <<'EXP'
-          set timeout 180
-          spawn forge register --accept-terms opportunity-desk
-          expect {
-            -re "Name your Developer Space" { send "sihlangu-mthembu\r"; exp_continue }
-            -re "\\? .*" { send "\r"; exp_continue }
-            eof
-          }
-          catch wait result
-          exit [lindex $result 3]
-          EXP
-          expect /tmp/reg.exp
+          forge developer-spaces list --non-interactive --json | tee /tmp/spaces.json
+          SPACE=$(python3 -c "import json;d=json.load(open('/tmp/spaces.json'));d=d if isinstance(d,list) else d.get('developerSpaces',d.get('spaces',[]));print(d[0]['id'])")
+          echo "space=$SPACE"
+          forge register --non-interactive --accept-terms -s "$SPACE" opportunity-desk
           grep -n "id:" manifest.yml
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git add manifest.yml && git commit -m "Register Forge app id" && git push
