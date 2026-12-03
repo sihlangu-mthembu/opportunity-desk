@@ -2,6 +2,7 @@
 import { runDiscovery, lastDiscovery } from './analysis.js';
 import { writeCase } from './businessCase.js';
 import { startPilot, stopPilot } from './pilot.js';
+import { writeRoadmap, writeRegister } from './pages.js';
 
 export async function dailyDiscovery() {
   const d = await runDiscovery();
@@ -16,6 +17,8 @@ export async function devCheck(event) {
   const action = q.do && q.do[0];
   try {
     if (action === 'stop') return json(await stopPilot(q.id && q.id[0]));
+    if (action === 'roadmap') return json(await writeRoadmap(await runDiscovery()));
+    if (action === 'register') return json(await writeRegister(await runDiscovery()));
     if (action === 'case' || action === 'pilot') {
       const d = await lastDiscovery();
       const o = d.opportunities.find((x) => x.label.toLowerCase().includes((q.match && q.match[0]) || ''));

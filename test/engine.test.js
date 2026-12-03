@@ -104,3 +104,33 @@ test('password resets mostly wait in the queue, not being worked', () => {
   const pwd = byProfile('pwd');
   assert.equal(pwd.bottleneck, 'queue');
 });
+
+import { caseBody, caseNumbers } from '../src/engine/report.js';
+import { plan, roadmapBody, registerBody } from '../src/engine/pages.js';
+
+const d = { at: new Date().toISOString(), totals: { requests: records.length, days: 14 },
+  settings: { minutesPerTouch: 6, hourlyCostZar: 320, effortRemoved: { automate: 0.8, assist: 0.5, improve: 0.2, human: 0 } },
+  opportunities: ranked, pilots: [] };
+
+test('business case shows where the time goes and payback', () => {
+  const html = caseBody(byProfile('pwd'), d);
+  assert.match(html, /Where the time goes/);
+  assert.match(html, /Waiting in the queue/);
+  assert.match(html, /payback/i);
+  assert.ok(caseNumbers(byProfile("pwd")).paybackMonths < 3);
+});
+
+test('roadmap puts automate work in wave 1 and totals add up', () => {
+  const p = plan(ranked);
+  assert.ok(p.waves[0].items.every((o) => o.recommendation === 'automate'));
+  const sum = p.waves.flatMap((w) => w.items).reduce((s, o) => s + o.valuePerMonth, 0);
+  assert.equal(sum, p.totals.valuePerMonth);
+  assert.match(roadmapBody(d), /Quick wins/);
+});
+
+test('governance register lists controls for money and personal data', () => {
+  const html = registerBody(d);
+  assert.match(html, /Change request/);
+  assert.match(html, /call-back/);
+  assert.match(html, /POPIA/);
+});

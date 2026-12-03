@@ -33,6 +33,9 @@ export function pilotResults(pilots, records) {
         reopenRate: approved.length ? r1(approved.filter((r) => r.reopened > 0).length / approved.length) : null,
       },
       rejectionNotes: rejected.map((r) => r.pilot.note).filter(Boolean).slice(-5),
+      recentDecisions: [...approved, ...rejected]
+        .sort((a, b) => new Date(b.pilot.decidedAt) - new Date(a.pilot.decidedAt)).slice(0, 10)
+        .map((r) => ({ key: r.key, status: r.pilot.status, decidedAt: r.pilot.decidedAt, decidedBy: r.pilot.decidedBy, note: r.pilot.note || '' })),
     };
   });
 }

@@ -49,6 +49,8 @@ modules:
         - create-business-case
         - start-shadow-pilot
         - get-pilot-results
+        - create-roadmap
+        - create-governance-register
   action:
     - key: list-opportunities
       name: List automation opportunities
@@ -98,6 +100,16 @@ modules:
       function: getPilotResults
       actionVerb: GET
       description: Returns before-and-after results for every pilot - suggestions made, approval rate, time to suggestion, time to resolve and touches.
+    - key: create-roadmap
+      name: Create automation roadmap
+      function: createRoadmap
+      actionVerb: CREATE
+      description: Writes a 12-week automation roadmap in Confluence - value and effort grid, delivery waves, total value, build cost and payback. All figures are computed by the app.
+    - key: create-governance-register
+      name: Create AI governance register
+      function: createGovernanceRegister
+      actionVerb: CREATE
+      description: Writes an AI risk and governance register in Confluence - for every proposed or piloted automation, the data it touches, POPIA basis, human oversight, controls and the record of human decisions.
   function:
     - key: resolver
       handler: index.handler
@@ -117,6 +129,10 @@ modules:
       handler: index.startShadowPilot
     - key: getPilotResults
       handler: index.getPilotResults
+    - key: createRoadmap
+      handler: index.createRoadmap
+    - key: createGovernanceRegister
+      handler: index.createGovernanceRegister
 resources:
   - key: main
     path: src/frontend/index.jsx

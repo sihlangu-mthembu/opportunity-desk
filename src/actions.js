@@ -1,6 +1,8 @@
 // Rovo actions. Every figure they return is computed by code; the agent only writes the words.
 import { lastDiscovery, runDiscovery } from './analysis.js';
-import { writeCase, caseNumbers } from './businessCase.js';
+import { writeCase } from './businessCase.js';
+import { caseNumbers } from './engine/report.js';
+import { writeRoadmap, writeRegister } from './pages.js';
 import { startPilot, listPilots } from './pilot.js';
 
 const brief = (o) => ({
@@ -62,4 +64,14 @@ export async function getPilotResults() {
 
 export async function listRunningPilots() {
   return (await listPilots()).map((p) => ({ id: p.id, label: p.label, status: p.status, startedAt: p.startedAt }));
+}
+
+export async function createRoadmap() {
+  const page = await writeRoadmap(await discovery());
+  return { created: true, title: page.title, url: page.url };
+}
+
+export async function createGovernanceRegister() {
+  const page = await writeRegister(await runDiscovery());
+  return { created: true, title: page.title, url: page.url };
 }

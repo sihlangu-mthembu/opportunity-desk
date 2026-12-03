@@ -2,10 +2,11 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Box, Button, DynamicTable, Heading, HorizontalBarChart, Inline, Lozenge, Modal, ModalBody, ModalFooter,
-  ModalHeader, ModalTitle, ModalTransition, SectionMessage, Select, Spinner, Stack, Strong, Tab, TabList, TabPanel,
+  ModalHeader, ModalTitle, ModalTransition, HorizontalStackBarChart, SectionMessage, Select, Spinner, Stack, Strong, Tab, TabList, TabPanel,
   Tabs, Text, Textfield, Label, Link, List, ListItem, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { STAGE_NAMES, STAGE_ADVICE } from '../engine/stages.js';
 
 const REC = {
   automate: { text: 'Automate', appearance: 'success' },
@@ -78,6 +79,17 @@ const Detail = ({ o, pilots, onPilot, onClose }) => (
           {o.perMonth} requests a month, each needing about {o.avgTouches} touches. That is {o.hoursPerMonth} hours of
           handling a month. Automating as recommended would save about {o.hoursSavedPerMonth} hours, worth {rand(o.valuePerMonth)} a month.
         </Text>
+        {o.bottleneck ? (
+          <Stack space="space.100">
+            <Strong>Where the time goes</Strong>
+            <DynamicTable
+              head={{ cells: [{ key: 's', content: 'Stage' }, { key: 'h', content: 'Average per request' }, { key: 'p', content: 'Share of the time' }] }}
+              rows={Object.keys(STAGE_NAMES).filter((k) => o.timeIn[k] > 0).map((k) => ({ key: k, cells: [
+                { key: 's', content: STAGE_NAMES[k] }, { key: 'h', content: hrs(o.timeIn[k]) }, { key: 'p', content: pct(o.timeShare[k]) }] }))}
+            />
+            <SectionMessage appearance="discovery"><Text>{STAGE_ADVICE[o.bottleneck]}</Text></SectionMessage>
+          </Stack>
+        ) : null}
         <DynamicTable
           head={{ cells: [{ key: 'm', content: 'Measure' }, { key: 'v', content: 'Value' }, { key: 'w', content: 'What it tells you' }] }}
           rows={[
@@ -106,6 +118,31 @@ const Detail = ({ o, pilots, onPilot, onClose }) => (
   </Modal>
 );
 
+const Deliverables = () => {
+  const [busy, setBusy] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const call = async (name) => {
+    setBusy(name);
+    const res = await invoke(name);
+    setBusy(null);
+    setMsg(res && res.error ? { appearance: 'error', text: res.error } : { appearance: 'success', text: `Written in Confluence: ${res.title}`, url: res.url });
+  };
+  return (
+    <Stack space="space.100">
+      <Inline space="space.100">
+        <Button isDisabled={!!busy} onClick={() => call('writeRoadmap')}>{busy === 'writeRoadmap' ? 'Writing…' : 'Write 12-week automation roadmap'}</Button>
+        <Button isDisabled={!!busy} onClick={() => call('writeRegister')}>{busy === 'writeRegister' ? 'Writing…' : 'Write AI governance register'}</Button>
+      </Inline>
+      {msg ? (
+        <SectionMessage appearance={msg.appearance}>
+          <Text>{msg.text}</Text>
+          {msg.url ? <Link href={msg.url} openNewTab>Open the page</Link> : null}
+        </SectionMessage>
+      ) : null}
+    </Stack>
+  );
+};
+
 const Opportunities = ({ data, running, onRun, onOpen }) => {
   if (!data) {
     return (
@@ -131,9 +168,17 @@ const Opportunities = ({ data, running, onRun, onOpen }) => {
         <Tile label="Hours a month automation could save" value={`${totals.hoursSavedPerMonth} h`} />
         <Tile label="Value of that time" value={`${rand(totals.valuePerMonth)} / month`} />
       </Inline>
+      <Deliverables />
       {chart.length ? (
         <HorizontalBarChart data={chart} xAccessor="hours" yAccessor="kind" colorAccessor="rec"
           title="Hours saved a month, by kind of work" height={340} hideMenu />
+      ) : null}
+      {opportunities.some((o) => o.bottleneck) ? (
+        <HorizontalStackBarChart
+          data={opportunities.slice(0, 8).flatMap((o) => Object.keys(STAGE_NAMES).map((k) => ({
+            kind: o.label.length > 48 ? `${o.label.slice(0, 46)}…` : o.label, stage: STAGE_NAMES[k], hours: o.timeIn[k] || 0 })))}
+          xAccessor="hours" yAccessor="kind" colorAccessor="stage" height={340} hideMenu
+          title="Where the time goes: average hours per request in each stage" />
       ) : null}
       <DynamicTable
         caption="Kinds of work, ranked by value adjusted for feasibility and risk"

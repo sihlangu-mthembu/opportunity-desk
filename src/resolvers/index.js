@@ -2,7 +2,9 @@
 import Resolver from '@forge/resolver';
 import { runDiscovery, lastDiscovery, getSettings, saveSettings } from '../analysis.js';
 import { serviceDeskProjects } from '../jira.js';
-import { writeCase, caseNumbers } from '../businessCase.js';
+import { writeCase } from '../businessCase.js';
+import { caseNumbers } from '../engine/report.js';
+import { writeRoadmap, writeRegister } from '../pages.js';
 import { startPilot, stopPilot, getProperty, decide } from '../pilot.js';
 
 const resolver = new Resolver();
@@ -47,6 +49,14 @@ resolver.define('startPilot', async ({ payload }) => {
 
 resolver.define('stopPilot', async ({ payload }) => {
   try { return await stopPilot(payload.id); } catch (e) { return fail(e); }
+});
+
+resolver.define('writeRoadmap', async () => {
+  try { const d = await lastDiscovery(); if (!d) throw new Error('Run discovery first.'); return await writeRoadmap(d); } catch (e) { return fail(e); }
+});
+
+resolver.define('writeRegister', async () => {
+  try { const d = await runDiscovery(); return await writeRegister(d); } catch (e) { return fail(e); }
 });
 
 // Issue panel
