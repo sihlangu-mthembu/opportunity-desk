@@ -1,0 +1,37 @@
+name: fetch-templates
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=https://forge-templates-bifrost.prod-east.frontend.public.atl-paas.net/assets
+          mkdir -p ref && cd ref
+          curl -sSf $B/templates.json -o templates.json
+          curl -sSf $B/template-modules.json -o template-modules.json || true
+          python3 - <<'PY'
+          import json,re,subprocess
+          t=json.load(open('templates.json'))
+          print(type(t), (list(t)[:5] if isinstance(t,dict) else t[:3]))
+          names=[]
+          def walk(o):
+              if isinstance(o,dict):
+                  for k,v in o.items():
+                      if isinstance(v,str) and re.search(r'(global-page|rovo|issue-panel|trigger|scheduled|confluence-global|mcp)',v) and len(v)<80: names.append(v)
+                      walk(v)
+              elif isinstance(o,list):
+                  for v in o: walk(v)
+          walk(t)
+          names=sorted(set(n for n in names if re.match(r'^[a-z0-9-]+$',n)))
+          print(names)
+          open('names.txt','w').write("\n".join(names))
+          PY
+          for n in $(cat names.txt); do curl -sSf "$B/$n.zip" -o "$n.zip" && mkdir -p "$n" && unzip -q -o "$n.zip" -d "$n" && rm "$n.zip" || echo "miss $n"; done
+          ls
+      - run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git checkout -b ref-templates
+          git add ref && git commit -qm "Forge reference templates" && git push -f origin ref-templates
