@@ -37,18 +37,22 @@ export function toRecord(issue, requestTypeField) {
     }
   }
   statusChanges.sort((a, b) => new Date(a.at) - new Date(b.at));
+  const doneNames = /(done|resolved|closed|complete|cancel)/i;
   const comments = ((f.comment && f.comment.comments) || []).map((c) => ({
     at: c.created,
     body: typeof c.body === 'string' ? c.body : '',
     public: c.jsdPublic !== false,
   }));
-  const doneNames = /(done|resolved|closed|complete|cancel)/i;
   let reopened = 0;
   for (let i = 1; i < statusChanges.length; i += 1) {
     if (doneNames.test(statusChanges[i].from) && !doneNames.test(statusChanges[i].to)) reopened += 1;
   }
   const rt = requestTypeField && f[requestTypeField] && f[requestTypeField].requestType;
-  const resolved = f.resolutiondate || null;
+  // Some workflows close a request without setting a resolution date; use the
+  // moment it last entered a done status instead.
+  const isDone = f.status && f.status.statusCategory && f.status.statusCategory.key === 'done';
+  const lastDone = [...statusChanges].reverse().find((c) => doneNames.test(c.to));
+  const resolved = f.resolutiondate || (isDone && lastDone ? lastDone.at : null);
   // The resolution note is the last public comment before the ticket was resolved.
   const before = comments.filter((c) => c.public && (!resolved || new Date(c.at).getTime() <= new Date(resolved).getTime() + 6e4));
   const resolutionText = before.length ? before[before.length - 1].body : '';
