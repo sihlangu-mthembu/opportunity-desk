@@ -1,15 +1,195 @@
+// Opportunity Desk: the Jira page a consultant or service-desk lead works from.
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Heading, Text } from '@forge/react';
+import ForgeReconciler, {
+  Box, Button, DynamicTable, Heading, HorizontalBarChart, Inline, Lozenge, Modal, ModalBody, ModalFooter,
+  ModalHeader, ModalTitle, ModalTransition, SectionMessage, Select, Spinner, Stack, Strong, Tab, TabList, TabPanel,
+  Tabs, Text, Textfield, Label, Link, List, ListItem, xcss,
+} from '@forge/react';
 import { invoke } from '@forge/bridge';
 
-const App = () => {
-  const [status, setStatus] = useState(null);
-  useEffect(() => { invoke('ping').then(setStatus); }, []);
+const REC = {
+  automate: { text: 'Automate', appearance: 'success' },
+  assist: { text: 'AI drafts, person approves', appearance: 'information' },
+  improve: { text: 'Fix the form first', appearance: 'warning' },
+  human: { text: 'Keep with people', appearance: 'neutral' },
+};
+
+const rand = (n) => `R ${Math.round(n).toLocaleString('en-ZA')}`;
+const pct = (x) => `${Math.round(x * 100)}%`;
+const hrs = (x) => (x == null ? 'n/a' : x < 1 ? `${Math.round(x * 60)} min` : x < 48 ? `${x} h` : `${Math.round(x / 24)} days`);
+
+const tile = xcss({ padding: 'space.200', borderRadius: 'border.radius.200', backgroundColor: 'color.background.neutral.subtle', borderColor: 'color.border', borderWidth: 'border.width', borderStyle: 'solid' });
+
+const pad = xcss({ padding: 'space.200' });
+
+const Tile = ({ label, value }) => (
+  <Box xcss={tile}>
+    <Stack space="space.050">
+      <Text>{label}</Text>
+      <Heading as="h2">{value}</Heading>
+    </Stack>
+  </Box>
+);
+
+const Detail = ({ o, onClose }) => (
+  <Modal onClose={onClose} width="large">
+    <ModalHeader><ModalTitle>{o.label}</ModalTitle></ModalHeader>
+    <ModalBody>
+      <Stack space="space.200">
+        <Inline space="space.100" alignBlock="center">
+          <Lozenge appearance={REC[o.recommendation].appearance} isBold>{REC[o.recommendation].text}</Lozenge>
+          {o.riskFlags.map((f) => <Lozenge key={f} appearance="danger">{f}</Lozenge>)}
+        </Inline>
+        <Text>
+          {o.perMonth} requests a month, each needing about {o.avgTouches} touches. That is {o.hoursPerMonth} hours of
+          handling a month. Automating as recommended would save about {o.hoursSavedPerMonth} hours, worth {rand(o.valuePerMonth)} a month.
+        </Text>
+        <DynamicTable
+          head={{ cells: [{ key: 'm', content: 'Measure' }, { key: 'v', content: 'Value' }, { key: 'w', content: 'What it tells you' }] }}
+          rows={[
+            ['Median time to resolve', hrs(o.medianCycleHours), 'How long requesters wait today'],
+            ['Slowest 10% take', hrs(o.p90CycleHours), 'The tail that frustrates people'],
+            ['Came through a structured form', pct(o.templatedShare), 'Higher means the inputs are machine-readable'],
+            ['Resolved the same way', pct(o.resolutionConsistency), 'Higher means the fix follows a rule'],
+            ['Escalated to second line', pct(o.escalationRate), 'Higher means it needs specialist judgement'],
+            ['Requester asked for more information', pct(o.waitRate), 'Higher means the form is missing questions'],
+            ['Reopened after resolution', pct(o.reopenRate), 'Higher means the first fix often fails'],
+            ['Feasibility score', pct(o.feasibility), 'Weighted: form 35%, same fix 30%, no escalation 20%, steady effort 15%'],
+            ['Risk score', pct(o.risk), o.riskFlags.join(', ') || 'No sensitive data found'],
+          ].map(([m, v, w]) => ({ key: m, cells: [{ key: 'm', content: m }, { key: 'v', content: v }, { key: 'w', content: w }] }))}
+        />
+        <Stack space="space.050">
+          <Strong>Recent examples</Strong>
+          <List type="unordered">
+            {o.examples.map((e) => <ListItem key={e.key}><Text>{e.key}: {e.summary}</Text></ListItem>)}
+          </List>
+        </Stack>
+        {o.topResolution ? <Text>Most common fix: "{o.topResolution}"</Text> : null}
+      </Stack>
+    </ModalBody>
+    <ModalFooter><Button onClick={onClose}>Close</Button></ModalFooter>
+  </Modal>
+);
+
+const Opportunities = ({ data, running, onRun, onOpen }) => {
+  if (!data) {
+    return (
+      <SectionMessage title="No discovery yet" appearance="information">
+        <Text>Run a discovery to read your service desks' recent history and find the work worth automating.</Text>
+        <Button appearance="primary" onClick={onRun} isDisabled={running}>Run discovery</Button>
+      </SectionMessage>
+    );
+  }
+  const { totals, opportunities, settings } = data;
+  const chart = opportunities.filter((o) => o.hoursSavedPerMonth > 0).slice(0, 8)
+    .map((o) => ({ kind: o.label.length > 48 ? `${o.label.slice(0, 46)}…` : o.label, hours: o.hoursSavedPerMonth, rec: REC[o.recommendation].text }));
   return (
-    <>
-      <Heading as="h1">Opportunity Desk</Heading>
-      <Text>{status ? `Backend connected at ${status.at}` : 'Connecting...'}</Text>
-    </>
+    <Stack space="space.300">
+      <Inline space="space.200" alignBlock="center" spread="space-between">
+        <Text>
+          {totals.requests} requests from {settings.projects.join(', ')} over the last {totals.days} days. Updated {new Date(data.at).toLocaleString('en-ZA')}.
+        </Text>
+        <Button appearance="primary" onClick={onRun} isDisabled={running}>{running ? 'Running…' : 'Run discovery again'}</Button>
+      </Inline>
+      <Inline space="space.200" shouldWrap>
+        <Tile label="Hours a month spent on these requests" value={`${totals.hoursPerMonth} h`} />
+        <Tile label="Hours a month automation could save" value={`${totals.hoursSavedPerMonth} h`} />
+        <Tile label="Value of that time" value={`${rand(totals.valuePerMonth)} / month`} />
+      </Inline>
+      {chart.length ? (
+        <HorizontalBarChart data={chart} xAccessor="hours" yAccessor="kind" colorAccessor="rec"
+          title="Hours saved a month, by kind of work" height={340} hideMenu />
+      ) : null}
+      <DynamicTable
+        caption="Kinds of work, ranked by value adjusted for feasibility and risk"
+        head={{ cells: ['Kind of work', 'Per month', 'Touches', 'Feasibility', 'Risk', 'Recommendation', 'Hours saved', 'Value / month', '']
+          .map((c, i) => ({ key: String(i), content: c })) }}
+        rows={opportunities.map((o) => ({
+          key: o.id,
+          cells: [
+            { key: 'k', content: o.label },
+            { key: 'v', content: o.perMonth },
+            { key: 't', content: o.avgTouches },
+            { key: 'f', content: pct(o.feasibility) },
+            { key: 'r', content: o.riskFlags.length ? o.riskFlags.join(', ') : 'low' },
+            { key: 'c', content: <Lozenge appearance={REC[o.recommendation].appearance}>{REC[o.recommendation].text}</Lozenge> },
+            { key: 'h', content: o.hoursSavedPerMonth },
+            { key: 'm', content: rand(o.valuePerMonth) },
+            { key: 'd', content: <Button appearance="subtle" onClick={() => onOpen(o)}>Details</Button> },
+          ],
+        }))}
+      />
+    </Stack>
+  );
+};
+
+const Settings = ({ onSaved }) => {
+  const [s, setS] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { invoke('getSettings').then(setS); }, []);
+  if (!s) return <Spinner />;
+  const set = (patch) => setS({ ...s, settings: { ...s.settings, ...patch } });
+  const opts = s.projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.key }));
+  return (
+    <Stack space="space.200">
+      <Text>These assumptions drive every hour and rand figure. Change them to match your organisation, then run discovery again.</Text>
+      <Label labelFor="projects">Service desks to analyse</Label>
+      <Select id="projects" isMulti options={opts}
+        value={opts.filter((o) => s.settings.projects.includes(o.value))}
+        onChange={(v) => set({ projects: (v || []).map((x) => x.value) })} />
+      <Label labelFor="days">Days of history</Label>
+      <Textfield id="days" type="number" value={String(s.settings.days)} onChange={(e) => set({ days: e.target.value })} />
+      <Label labelFor="mpt">Minutes of handling per touch</Label>
+      <Textfield id="mpt" type="number" value={String(s.settings.minutesPerTouch)} onChange={(e) => set({ minutesPerTouch: e.target.value })} />
+      <Label labelFor="cost">Cost of a service-desk hour (rand)</Label>
+      <Textfield id="cost" type="number" value={String(s.settings.hourlyCostZar)} onChange={(e) => set({ hourlyCostZar: e.target.value })} />
+      <Button appearance="primary" isDisabled={saving}
+        onClick={async () => { setSaving(true); await invoke('saveSettings', s.settings); setSaving(false); onSaved(); }}>
+        Save assumptions
+      </Button>
+    </Stack>
+  );
+};
+
+const App = () => {
+  const [data, setData] = useState(undefined);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState(null);
+  const [open, setOpen] = useState(null);
+
+  useEffect(() => { invoke('getDiscovery').then(setData); }, []);
+
+  const run = async () => {
+    setRunning(true);
+    setError(null);
+    const res = await invoke('runDiscovery');
+    if (res && res.error) setError(res.error); else setData(res);
+    setRunning(false);
+  };
+
+  return (
+    <Stack space="space.300">
+      <Stack space="space.100">
+        <Heading as="h1">Opportunity Desk</Heading>
+        <Text>Find the repeated requests worth automating, what they cost today, and how to automate each one safely.</Text>
+      </Stack>
+      {error ? <SectionMessage appearance="error" title="Discovery failed"><Text>{error}</Text></SectionMessage> : null}
+      <Tabs id="main">
+        <TabList>
+          <Tab>Opportunities</Tab>
+          <Tab>Assumptions</Tab>
+        </TabList>
+        <TabPanel>
+          <Box xcss={pad}>
+            {data === undefined ? <Spinner /> : <Opportunities data={data} running={running} onRun={run} onOpen={setOpen} />}
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={pad}><Settings onSaved={run} /></Box>
+        </TabPanel>
+      </Tabs>
+      <ModalTransition>{open ? <Detail o={open} onClose={() => setOpen(null)} /> : null}</ModalTransition>
+    </Stack>
   );
 };
 

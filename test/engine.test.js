@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { toRecord, templateKeys } from '../src/engine/features.js';
+import { cluster, tokens } from '../src/engine/cluster.js';
+import { rank } from '../src/engine/score.js';
+
+const raw = JSON.parse(readFileSync(new URL('./fixtures/issues.json', import.meta.url)));
+const records = raw.map((i) => ({ ...toRecord(i, 'customfield_10010'), profile: i._profile }));
+const clusters = cluster(records);
+const ranked = rank(clusters, 14);
+const byProfile = (p) => {
+  // the cluster holding most of a profile's records
+  let best = null;
+  for (const c of clusters) {
+    const n = c.records.filter((r) => r.profile === p).length;
+    if (!best || n > best.n) best = { c, n };
+  }
+  return ranked.find((s) => s.id === best.c.id);
+};
+
+test('template keys are read from structured descriptions', () => {
+  assert.deepEqual(templateKeys('System: Xero\nUsername: a.b\nfree text'), ['system', 'username']);
+});
+
+test('names and dates are not treated as topic words', () => {
+  assert.deepEqual(tokens('Onboarding: Liam Dlamini starting 18 Dec 2026'), ['onboarding', 'starting']);
+});
+
+test('records carry touches, waits and resolution notes', () => {
+  const r = records.find((x) => x.resolved);
+  assert.ok(r.touches >= 2);
+  assert.ok(r.resolutionText.length > 10);
+});
+
+test('clusters are mostly pure: each holds one kind of request', () => {
+  let pure = 0;
+  let total = 0;
+  for (const c of clusters) {
+    const counts = new Map();
+    for (const r of c.records) counts.set(r.profile, (counts.get(r.profile) || 0) + 1);
+    pure += Math.max(...counts.values());
+    total += c.records.length;
+  }
+  assert.ok(pure / total >= 0.9, `purity ${pure / total}`);
+});
+
+test('HR questions split into leave balance, letters and payslips', () => {
+  const ids = new Set(['hr-leave-balance', 'hr-letter', 'hr-payslip'].map((p) => byProfile(p).id));
+  assert.equal(ids.size, 3);
+});
+
+test('password resets are a top automation candidate', () => {
+  const pwd = byProfile('pwd');
+  assert.equal(pwd.recommendation, 'automate');
+  assert.ok(ranked.indexOf(pwd) <= 2, `rank ${ranked.indexOf(pwd)}`);
+});
+
+test('bank detail changes are flagged as hard to undo and not fully automated', () => {
+  const bank = byProfile('hr-bank-change');
+  assert.ok(bank.riskFlags.includes('hard to undo'), bank.riskFlags.join(','));
+  assert.notEqual(bank.recommendation, 'automate');
+});
+
+test('messy work (broken assets, problems) scores low on feasibility', () => {
+  assert.ok(byProfile('broken').feasibility < byProfile('pwd').feasibility);
+  assert.ok(byProfile('problem').feasibility < 0.45);
+});
+
+test('value equals hours saved times hourly cost', () => {
+  for (const s of ranked) assert.ok(Math.abs(s.valuePerMonth - s.hoursSavedPerMonth * 320) <= 320 * 0.1 + 1);
+});
