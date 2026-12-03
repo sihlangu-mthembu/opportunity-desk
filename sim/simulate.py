@@ -382,5 +382,21 @@ if __name__ == "__main__":
             if not only or p["key"] in only:
                 create_request(p, rng)
         sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "force":
+        # run every remaining step of the named tickets now (for testing transitions)
+        by_key = {p["key"]: p for p in PROFILES}
+        for key in sys.argv[2:]:
+            code, issue = api("GET", f"/rest/api/3/issue/{key}?fields=status&properties={PROP}")
+            plan = issue["properties"][PROP]
+            for i, step in enumerate(plan["steps"]):
+                if i not in plan["done"]:
+                    print(f"  {key} step {step['do']}")
+                    do_step(key, step, by_key[plan["profile"]], plan["ctx"], rng)
+                    plan["done"].append(i)
+                    code, st = api("GET", f"/rest/api/3/issue/{key}?fields=status")
+                    print(f"     status now: {st['fields']['status']['name']}")
+            api("PUT", f"/rest/api/3/issue/{key}/properties/{PROP}", json=plan)
+            api("PUT", f"/rest/api/3/issue/{key}", json={"update": {"labels": [{"add": DONE_LABEL}]}})
+        sys.exit(0)
     raise_new_requests(rng)
     work_open_requests(rng)
