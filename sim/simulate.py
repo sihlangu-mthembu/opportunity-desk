@@ -382,6 +382,17 @@ if __name__ == "__main__":
             if not only or p["key"] in only:
                 create_request(p, rng)
         sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "inspect":
+        for key in sys.argv[2:]:
+            code, st = api("GET", f"/rest/api/3/issue/{key}?fields=status,issuetype")
+            print(key, st["fields"]["issuetype"]["name"], "| status:", st["fields"]["status"]["name"])
+            for t in transitions(key):
+                print("   ->", t["id"], t["name"], "=>", t["to"]["name"], t["to"]["statusCategory"]["key"])
+            code, ap = api("GET", f"/rest/servicedeskapi/request/{key}/approval")
+            for a in (ap.get("values", []) if isinstance(ap, dict) else []):
+                print("   approval", a["id"], a.get("name"), a.get("finalDecision"), "canAnswer=", a.get("canAnswerApproval"),
+                      [x.get("approver", {}).get("displayName") for x in a.get("approvers", [])])
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "force":
         # run every remaining step of the named tickets now (for testing transitions)
         by_key = {p["key"]: p for p in PROFILES}
