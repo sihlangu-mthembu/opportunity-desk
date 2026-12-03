@@ -1,0 +1,32 @@
+name: sim-loop
+# Backup for sim-cron, approved by the repo owner: runs the simulated team every
+# 20 minutes for about 5.5 hours, then starts a fresh copy of itself.
+# Stop it by disabling this workflow in the Actions tab.
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency: sim-loop
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - name: run every 20 minutes
+        run: |
+          for i in $(seq 1 16); do
+            git pull -q --ff-only || true
+            python3 sim/simulate.py || echo "run $i failed"
+            sleep 1200
+          done
+      - name: start the next loop
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sim-loop.yml --repo ${{ github.repository }} --ref main
