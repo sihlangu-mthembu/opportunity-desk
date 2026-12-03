@@ -199,8 +199,14 @@ def create_request(p, rng):
     ctx = make_context(p, rng)
     summary = fill(rng.choice(p["summaries"]), ctx)
     description = fill(p["description"], ctx)
-    values = {"summary": summary, "description": description}
-    for f in required_fields(p["desk"], p["rt"]):
+    form = required_fields(p["desk"], p["rt"])
+    on_form = {f.get("fieldId") for f in form}
+    values = {}
+    if "summary" in on_form:
+        values["summary"] = summary
+    if "description" in on_form:
+        values["description"] = description
+    for f in form:
         fid = f.get("fieldId")
         if f.get("required") and fid not in values and fid not in ("attachment",):
             values[fid] = default_value(f, ctx)
@@ -213,7 +219,9 @@ def create_request(p, rng):
     created = now()
     plan = {"profile": p["key"], "ctx": ctx, "created": created.isoformat(),
             "steps": make_plan(p, created, rng), "done": []}
-    api("PUT", f"/rest/api/3/issue/{key}", json={"update": {"labels": [{"add": LABEL}]}})
+    # Text the form had no field for goes straight onto the ticket.
+    extra = {k: v for k, v in (("summary", summary), ("description", description)) if k not in values}
+    api("PUT", f"/rest/api/2/issue/{key}", json={"fields": extra, "update": {"labels": [{"add": LABEL}]}})
     api("PUT", f"/rest/api/3/issue/{key}/properties/{PROP}", json=plan)
     print(f"  + {key} [{p['key']}] {summary}")
     return key
@@ -369,8 +377,10 @@ if __name__ == "__main__":
         ME = me.get("accountId")
     if len(sys.argv) > 1 and sys.argv[1] == "probe":
         # create one request of each profile once, to check every request type works
+        only = set(sys.argv[2:])
         for p in PROFILES:
-            create_request(p, rng)
+            if not only or p["key"] in only:
+                create_request(p, rng)
         sys.exit(0)
     raise_new_requests(rng)
     work_open_requests(rng)
