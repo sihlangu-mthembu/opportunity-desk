@@ -107,7 +107,7 @@ modules:
       description: Writes a 12-week automation roadmap in Confluence - value and effort grid, delivery waves, total value, build cost and payback. All figures are computed by the app.
     - key: create-governance-register
       name: Create AI governance register
-      function: createGovernanceRegister
+      function: createRegister
       actionVerb: CREATE
       description: Writes an AI risk and governance register in Confluence - for every proposed or piloted automation, the data it touches, POPIA basis, human oversight, controls and the record of human decisions.
   function:
@@ -131,7 +131,7 @@ modules:
       handler: index.getPilotResults
     - key: createRoadmap
       handler: index.createRoadmap
-    - key: createGovernanceRegister
+    - key: createRegister
       handler: index.createGovernanceRegister
 resources:
   - key: main
