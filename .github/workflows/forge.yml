@@ -6,6 +6,10 @@ on:
         description: "register | lint | deploy | install | upgrade | logs | release | check"
         required: true
         default: deploy
+      query:
+        description: "query string for check, e.g. do=case&match=hr"
+        required: false
+        default: ""
 permissions:
   contents: write
 concurrency: forge
@@ -52,7 +56,9 @@ jobs:
         if: inputs.cmd == 'check'
         run: |
           URL=$(forge webtrigger create --non-interactive -f dev-check -s $SITE -p jira -e development | grep -o 'https://[^ ]*' | head -1)
-          curl -sS --max-time 60 "$URL" > /tmp/check.json; head -c 1500 /tmp/check.json; echo
+          if [ -n "${{ inputs.query }}" ]; then curl -sS --max-time 60 "$URL?${{ inputs.query }}"; echo; fi
+          curl -sS --max-time 60 "$URL" > /tmp/check.json; head -c 600 /tmp/check.json; echo
+          python3 -c "import json;d=json.load(open('/tmp/check.json'));print('pilots', json.dumps(d.get('pilots'))[:800])" || true
           python3 -c "
           import json,sys
           d=json.load(open('/tmp/check.json')); print('took', d['tookMs'], 'ms; totals', d['totals'])
